@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>09 Rollover Tracker</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101215'/%3E%3Ctext x='32' y='45' font-family='Arial,sans-serif' font-weight='900' font-size='34' text-anchor='middle' fill='%235fd3a3'%3E09%3C/text%3E%3C/svg%3E">
+<style>
+@property --bg{syntax:'<color>';inherits:true;initial-value:#000}
+@property --surface{syntax:'<color>';inherits:true;initial-value:#000}
+@property --card{syntax:'<color>';inherits:true;initial-value:#000}
+@property --high{syntax:'<color>';inherits:true;initial-value:#000}
+@property --line{syntax:'<color>';inherits:true;initial-value:#000}
+@property --fg{syntax:'<color>';inherits:true;initial-value:#000}
+@property --dim{syntax:'<color>';inherits:true;initial-value:#000}
+@property --acc{syntax:'<color>';inherits:true;initial-value:#000}
+@property --on{syntax:'<color>';inherits:true;initial-value:#000}
+@property --win{syntax:'<color>';inherits:true;initial-value:#000}
+@property --err{syntax:'<color>';inherits:true;initial-value:#000}
+@property --void{syntax:'<color>';inherits:true;initial-value:#000}
+@property --warn{syntax:'<color>';inherits:true;initial-value:#000}
+@property --warnbg{syntax:'<color>';inherits:true;initial-value:#000}
+:root{--bg:#101215;--surface:#101215;--card:#1b1f24;--high:#2b3138;--line:#3a414a;--fg:#e6e8eb;--dim:#a9b0ba;--acc:#5fd3a3;--on:#06281b;--win:#5fd3a3;--err:#ff7b72;--void:#a8b0b8;--warn:#e3b866;--warnbg:#4a1d1b;color-scheme:dark;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}:root.fade{transition:--bg .3s,--surface .3s,--card .3s,--high .3s,--line .3s,--fg .3s,--dim .3s,--acc .3s,--on .3s,--win .3s,--err .3s,--void .3s,--warn .3s,--warnbg .3s}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,Roboto,Arial,sans-serif}
+main,header{max-width:480px;margin:0 auto;padding:12px 16px}main:has(.fab){padding-bottom:96px}
+header{position:sticky;top:0;background:var(--bg);z-index:1}h1{font-size:20px;margin:0 0 8px}h2{font-size:16px;margin:0 0 8px}
+.top{display:flex;align-items:center;gap:6px;position:relative}.top h1{flex:1;margin:0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon{border:0;padding:8px;border-radius:50%;display:flex;color:var(--fg)}.icon svg,.menu svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+.menu{position:absolute;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 0;width:240px;max-height:75vh;overflow:auto;box-shadow:0 8px 24px #000a;z-index:5}
+#left .menu{left:0}#right .menu{right:0}.menu button{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:0;color:var(--fg);padding:12px 16px;text-align:left}
+.codes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:10px}.codes input{text-align:center;font-size:22px;padding:10px 0}
+label.check{display:flex;gap:10px;align-items:flex-start}label.check input{width:auto;margin-top:3px}.demo{border:1px dashed var(--warn);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:13px}
+.meter{height:6px;border-radius:3px;background:var(--high);margin:8px 0 4px}.meter i{display:block;height:100%;border-radius:3px}.ok{color:var(--win)}
+.menu button[aria-current=page]{color:var(--acc);font-weight:600;background:var(--high)}
+button{font:inherit;border:1px solid var(--acc);background:transparent;color:var(--acc);border-radius:20px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+button.p,button.on{background:var(--acc);color:var(--on);font-weight:600}button:disabled{opacity:.4;cursor:default}button.w{width:100%;margin-top:8px;padding:13px}
+.card{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px}
+.l{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.l span{color:var(--dim)}.l b{text-align:right}
+.big{font-size:34px;color:var(--acc);font-weight:600;overflow-wrap:anywhere}
+.bar{height:20px;background:var(--high);border-radius:10px;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;background:var(--acc)}
+label{display:block;margin-top:10px;color:var(--dim)}
+input{width:100%;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.err{color:var(--err)}.warn{color:var(--warn)}small{color:var(--dim)}
+.note{overflow-wrap:anywhere}
+select{width:100%;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:4px}
+button.danger{border-color:var(--err);color:var(--err)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.cal button{border:1px solid transparent;border-radius:6px;padding:2px 0;min-height:76px;color:var(--fg);display:flex;flex-direction:column;align-items:center;font-size:12px;line-height:1.25;white-space:normal}
+.cal button.one{border-color:var(--acc)}.cal button.two{background:var(--high)}.cal button.pick{border:2px solid var(--fg)}.cal small{font-size:9px;color:inherit}
+.W{color:var(--win)}.L{color:var(--err)}.V{color:var(--void)}svg{width:100%;height:160px;display:block}
+.m{height:14px;background:var(--high);border-radius:7px;overflow:hidden;margin:2px 0 8px}.m i{display:block;height:100%}
+dialog{background:var(--card);color:var(--fg);border:1px solid var(--acc);border-radius:14px;max-width:min(360px,90vw)}dialog::backdrop{background:#000a}
+img.avatar{object-fit:cover;background:var(--high)}.center{text-align:center}.ring{position:relative;width:176px;height:176px;margin:12px auto;padding:8px}.ring .avatar{margin:0}.ring.busy::after{content:"";position:absolute;inset:0;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+button.avatarbtn{border:0;padding:0;min-width:48px;min-height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center}.icon{min-width:48px;min-height:48px;align-items:center;justify-content:center}
+.menu button.who{display:flex;gap:12px;border-bottom:1px solid var(--line);white-space:normal;overflow-wrap:anywhere}.who span.txt{min-width:0}
+.cropbox{position:relative;max-width:360px;margin:0 auto;overflow:hidden;border-radius:8px}.cropbox canvas{display:block;width:100%;aspect-ratio:1;touch-action:none;cursor:grab}.cropbox i{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px #000a;border:2px solid var(--acc);pointer-events:none}#zoom{min-height:48px;accent-color:var(--acc)}
+fieldset{border:0;padding:0;margin:10px 0 0;min-width:0}legend{color:var(--dim);padding:0}.genders{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+label.gender{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;margin:0;padding:14px;border:2px solid var(--line);border-radius:14px;color:var(--fg);cursor:pointer}label.gender input{position:absolute;opacity:0;width:1px;height:1px}
+label.gender:has(input:checked){border-color:var(--acc);background:var(--high);font-weight:600}label.gender:has(input:focus-visible){outline:2px solid var(--fg)}
+label.gender svg,.iconfield svg,.who2 svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.iconfield{display:flex;align-items:center;gap:8px}.iconfield svg{margin-top:4px}p.field{font-size:13px;margin:4px 0 0;color:var(--dim)}p.field.err{color:var(--err)}
+.avatar{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--acc);color:var(--on);font-weight:700;font-size:14px}
+.who{padding:8px 16px 12px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.who b,.who small{display:block}.who2{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:8px 0}.strip button{flex:none;min-height:48px}.strip button.today{border-width:3px}
+.badge{border:1px solid;border-radius:12px;padding:1px 10px;font-size:12px;font-weight:700}span.badge.sPENDING{color:var(--dim)}span.badge.sWON{color:var(--win)}span.badge.sLOST{color:var(--err)}span.badge.sVOID{color:var(--void)}span.badge.sPOSTPONED{color:var(--warn)}
+.tip .l{align-items:center}[data-a=tiprefresh]{margin-bottom:12px}.tip h2{margin:6px 0}.foot{display:block;margin-top:10px;font-size:11px}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--acc)}
+#right{display:flex}#snack{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--fg);color:var(--bg);border-radius:8px;padding:12px 18px;max-width:92vw;z-index:6}
+.fab{position:fixed;right:max(16px,calc(50% - 224px));bottom:20px;width:60px;height:60px;border-radius:50%;background:var(--win);color:var(--card);border-color:var(--win);font-size:32px;line-height:1;padding:0;box-shadow:0 6px 18px #0008;z-index:4}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}th,td{border:1px solid var(--line);padding:5px;text-align:left;vertical-align:top}tr.bad td{color:var(--err);border-color:var(--err);font-weight:600}.row .badge{align-self:center}.l .row{margin:0}
+.disclaimer{border:1px solid var(--warn);border-radius:10px;padding:10px;font-size:13px}textarea{width:100%;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:4px}
+.skel i{display:block;height:14px;border-radius:7px;background:var(--high);margin:10px 0;animation:pulse 1s infinite alternate}.skel i:first-child{width:40%}.skel i:nth-child(2){width:80%}@keyframes pulse{to{opacity:.4}}
+.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+button.theme{position:relative;border:2px solid var(--line);border-radius:14px;padding:6px;color:var(--fg);white-space:normal;min-height:48px;transition:none}button.theme[aria-pressed=true]{border-color:var(--win)}
+.mock{display:block;border-radius:8px;padding:8px;margin-bottom:6px}.mock span{display:block;border-radius:6px;padding:7px}.mock i{display:block;height:6px;border-radius:3px;margin-bottom:5px}.mock em{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+.tick{position:absolute;top:10px;right:10px;width:22px;height:22px;border-radius:50%;background:var(--win);color:var(--card);font-weight:700;line-height:22px;font-size:14px}
+label.switch{display:flex;align-items:center;gap:10px;min-height:48px;margin-top:6px;color:var(--fg)}label.switch input{width:24px;height:24px;margin:0;accent-color:var(--acc)}
+.slot{display:grid;grid-template-columns:62px 62px minmax(0,1fr) 48px;gap:6px;align-items:center;margin-top:6px}.slot select{min-height:48px;margin:0;padding:6px}.slot button{padding:0;height:48px}
+</style></head><body>
+<header><div class="top"><div id="left"></div><h1 id="title"></h1><div id="right"></div></div></header><main id="main"></main>
+<div id="snack" role="status" hidden></div>
+<dialog id="dlg"><p id="dlgText" style="white-space:pre-line"></p><div id="phraseBox" hidden><input id="phrase" autocomplete="off"></div><div class="row"><button id="no">Cancel</button><button id="yes" class="p">Confirm</button></div></dialog>
+<script>
+const KEY='growth-preview-v1';
+const DEF=[[1,'GHS',1000,100000],[2,'USD',2000,50000],[3,'USD',10000,150000],[4,'USD',50000,500000],[5,'USD',100000,1200000]]
+ .map(([n,cur,s,t])=>({n,cur,start:s*100,target:t*100,odds:120,perDay:2,stopped:false}));
+let saves=true, db={cfg:DEF.map(c=>({...c})),bets:[],sel:1,next:1};
+try{const s=localStorage.getItem(KEY); if(s) db=JSON.parse(s); localStorage.setItem(KEY,JSON.stringify(db))}catch(e){saves=false}
+db.resets=db.resets||[];db.wd=db.wd||[];db.threshold=db.threshold||10;
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){saves=false}};
+const $=id=>document.getElementById(id);
+
+// ---- Themes. Layout: [name, light?, colours in the order of TOKENS]
+const TOKENS='bg surface card high line fg dim acc on win err void warn warnbg'.split(' ');
+const THEMES={charcoal:['Charcoal',0,'#101215 #101215 #1b1f24 #2b3138 #3a414a #e6e8eb #a9b0ba #5fd3a3 #06281b #5fd3a3 #ff7b72 #a8b0b8 #e3b866 #4a1d1b'],amoled:['AMOLED Black',0,'#000000 #000000 #0d0e10 #1c1e22 #2c2f35 #e8eaed #a6adb7 #5fd3a3 #06281b #5fd3a3 #ff7b72 #a8b0b8 #e3b866 #3a1210'],midnight:['Midnight Blue',0,'#0a1226 #0d1730 #121d3a #1f2c52 #33436f #e6ecff #a9b6d8 #4fd8eb #00252b #5fd9a0 #ff8a82 #b0bacd #ecc26e #46202c'],forest:['Forest',0,'#0b1610 #0f1d15 #13241a #1f3829 #33533f #e4f2e9 #a3bfae #93ecd0 #04291d #6fdc8c #ff8a80 #b4bdb8 #e6c46c #45221c'],purple:['Royal Purple',0,'#140f1f #181227 #1f1830 #30264a #473a66 #eee9fb #b7aecf #c6a9ff #231047 #62d8a2 #ff857d #b6b0c4 #e8c06a #461d30'],sunset:['Sunset',0,'#19110c #1e150f #271c14 #3b2b1f #57412f #f4eae2 #c4b1a2 #ffb454 #2e1a00 #6fd59a #ff877b #bdb3ab #f0d264 #4b1f16'],light:['Light',1,'#f2f4f6 #ffffff #ffffff #e6e9ed #c5cbd3 #171a1f #4b535e #0b6b4b #ffffff #0d6b37 #b3261e #525a64 #7a5000 #fde5e3'],warm:['Light Warm',1,'#f5eddc #fffaf0 #fdf7ea #efe5d0 #d4c6a8 #2a241a #585040 #7a4a12 #ffffff #12622f #a3231a #5a5348 #704800 #f8ddd3']};
+const MAXSLOTS=4, DAYNIGHT=[{at:360,id:'warm'},{at:1080,id:'charcoal'},{at:1320,id:'amoled'}];
+const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const colours=id=>Object.fromEntries(THEMES[id][2].split(' ').map((c,i)=>[TOKENS[i],c]));
+// Anything missing or invalid falls back to the default, so old data and old backups still load.
+function cleanTheme(t){t=t&&typeof t=='object'?t:{};const known=i=>Object.hasOwn(THEMES,i),seen=new Set();
+ const slots=(Array.isArray(t.slots)?t.slots:[]).filter(x=>x&&Number.isInteger(x.at)&&x.at>=0&&x.at<1440&&known(x.id)&&!seen.has(x.at)&&seen.add(x.at)).slice(0,MAXSLOTS).map(x=>({at:x.at,id:x.id})).sort((a,b)=>a.at-b.at);
+ return{id:known(t.id)?t.id:'charcoal',follow:t.follow===true,schedule:t.schedule===true,slots}}
+// Latest start time not after now; before the first start, the last slot carries over from yesterday.
+function activeSlot(slots,now){const a=[...slots].sort((x,y)=>x.at-y.at);if(!a.length)return null;let i=a.length-1;for(let k=0;k<a.length;k++)if(a[k].at<=now)i=k;return{...a[i],until:a.length>1?a[(i+1)%a.length].at:null}}
+function resolveTheme(t,now,systemDark){const slot=t.schedule?activeSlot(t.slots,now):null;if(slot)return{id:slot.id,slot};
+ if(t.follow){const light=!!THEMES[t.id][1];return{id:systemDark?(light?'charcoal':t.id):(light?t.id:'light')}}return{id:t.id}}
+db.theme=cleanTheme(db.theme);
+db.tips=db.tips||[];db.tipDays=db.tipDays||{};
+const darkQuery=matchMedia('(prefers-color-scheme: dark)');
+let previewTheme=null, shownTheme=null, themeMsg='';
+const nowMinutes=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const currentTheme=()=>resolveTheme(db.theme,nowMinutes(),darkQuery.matches);
+function nowText(){const r=currentTheme();return `Now using: ${THEMES[r.id][0]}`+(r.slot?(r.slot.until===null?' all day':' until '+hhmm(r.slot.until)):'')}
+function applyTheme(){const id=previewTheme||currentTheme().id,root=document.documentElement;
+ if(id!==shownTheme){if(shownTheme){root.classList.add('fade');clearTimeout(applyTheme.t);applyTheme.t=setTimeout(()=>root.classList.remove('fade'),400)}
+  for(const[k,v]of Object.entries(colours(id)))root.style.setProperty('--'+k,v);root.style.colorScheme=THEMES[id][1]?'light':'dark';
+  let m=document.querySelector('meta[name=theme-color]');if(!m){m=document.createElement('meta');m.name='theme-color';document.head.append(m)}m.content=colours(id).bg;shownTheme=id}
+ // Update the labels in place so a theme change never disturbs what is being typed.
+ const n=$('nowUsing');if(n)n.textContent=nowText();
+ document.querySelectorAll('button.theme').forEach(b=>{const on=b.dataset.a=='theme:'+id;b.setAttribute('aria-pressed',on);b.querySelector('.tick').hidden=!on})}
+applyTheme();
+setInterval(applyTheme,10000);darkQuery.addEventListener('change',applyTheme);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyTheme()});addEventListener('focus',applyTheme);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const amt=c=>{const a=Math.abs(c);return Math.floor(a/100).toLocaleString('en-US')+'.'+String(a%100).padStart(2,'0')};
+const money=(c,cur)=>(c<0?'-':'')+(cur=='GHS'?'GH₵':'US$')+amt(c);
+const signed=(c,cur)=>(c>0?'+':'')+money(c,cur);
+const odds=o=>(o/100).toFixed(2);
+function cents(t){t=t.trim(); if(!/^(\d+|\d{1,3}(,\d{3})+)(\.\d{0,2})?$/.test(t))return null;
+ const [a,b='']=t.replace(/,/g,'').split('.'); const v=Number(a)*100+Number(b.padEnd(2,'0')); return v>=1&&v<=1e13?v:null}
+function parseOdds(t){t=t.trim().replace(',','.'); if(!/^\d+(\.\d{0,2})?$/.test(t))return null; const [a,b='']=t.split('.');const v=Number(a)*100+Number(b.padEnd(2,'0'));return v>=101&&v<=100000?v:null}
+const ret=(s,o)=>Number(BigInt(s)*BigInt(o)/100n);
+const profit=b=>b.out=='WIN'?ret(b.stake,b.odds)-b.stake:b.out=='LOSS'?-b.stake:0;
+const order=(a,b)=>a.time-b.time||a.id-b.id;
+function replay(c,bets,wd=[]){let bal=c.start;const rows=[],taken=[];
+ for(const e of [...bets,...wd].sort(order)){const isW=e.amount!==undefined,size=isW?e.amount:e.stake;
+  const after=isW?bal-size:bal+profit(e);if(size<=0||size>bal||after>1e15)return{rows,taken,bal,problem:{e,bal}};
+  (isW?taken:rows).push(isW?{w:e,before:bal,after}:{b:e,before:bal,after});bal=after}return{rows,taken,bal}}
+function winsNeeded(bal,target,o){if(bal>=target)return 0;if(bal<=0)return null;let v=BigInt(bal),t=BigInt(target),n=0;while(v<t){v*=BigInt(o);t*=100n;n++}return n}
+const theory=(c,n)=>{const d=100n**BigInt(n);return Number((BigInt(c.start)*BigInt(c.odds)**BigInt(n)+d/2n)/d)};
+const chance=(o,n)=>{const p=Math.pow(100/o,n)*100;return n&&p<0.1?'below 0.1%':p.toFixed(1)+'%'};
+const cfg=n=>db.cfg[n-1];
+const betsOf=n=>db.bets.filter(b=>b.stage==n&&!b.arch);
+function records(){return db.cfg.flatMap(c=>{const cur=replay(c,betsOf(c.n),wdOf(c.n)).rows.map(r=>({...r,cur:c.cur,att:0}));
+ const old=db.resets.filter(x=>x.stage==c.n).flatMap((x,i)=>replay({start:x.start},db.bets.filter(b=>b.arch==x.id),db.wd.filter(w=>w.arch==x.id)).rows.map(r=>({...r,cur:c.cur,att:i+1})));return[...cur,...old]})}
+const dayKey=t=>local(t).slice(0,10);
+const group=(a,f)=>a.reduce((m,x)=>{(m[f(x)]=m[f(x)]||[]).push(x);return m},{});
+const sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+const chips=(act,sel)=>'<div class="row">'+[0,1,2,3,4,5].map(i=>btn(i?'Stage '+i:'All stages',act+':'+i,sel==i?'on':'')).join('')+'</div>';
+function recCard(r,edit,del){const b=r.b,cur=r.cur;return card(`Stage ${b.stage} · <span class="${b.out[0]}">${b.out}</span>`,line('Date',new Date(b.time).toLocaleString())+line('Description',esc(b.desc)||'None')+line('Stake',money(b.stake,cur))+line('Odds',odds(b.odds))+line('Profit or loss',signed(profit(b),cur))+line('Balance after',money(r.after,cur))+(b.book?line('Bookmaker',esc(b.book)):'')+(b.note?`<small class="note">${esc(b.note)}</small><br>`:'')+(r.att?`<small>Archived attempt ${r.att} (read-only)</small>`:'<div class="row">'+(edit?btn('Edit','edit:'+b.id):'')+(del?btn('Delete','rm:'+b.id,'danger'):'')+'</div>'))}
+const WARNING='Betting involves a risk of losing money. Odds of 1.20 require a win rate above 83.33% to break even before bookmaker margin. A losing full-balance bet can wipe out the entire bankroll.';
+const over=(st,bal)=>BigInt(st)*100n>BigInt(bal)*BigInt(db.threshold);
+const share=(st,bal)=>bal>0?(Math.round(st*1000/bal)/10).toFixed(1)+'%':'No bankroll';
+let planned='';
+function riskLines(){const s=summary(db.sel),bal=s.l.bal,cur=s.c.cur,st=planned.trim()?cents(planned):bal;
+ if(st==null)return '<p class="err">Enter an amount.</p>';if(st>bal)return '<p class="err">More than the bankroll.</p>';
+ return line('Amount at risk',money(st,cur))+line('Share of bankroll staked',share(st,bal))+(bal&&over(st,bal)?`<p class="err">Warning: above your ${db.threshold}% threshold.</p>`:'')+(bal&&st==bal?'<p class="err">This risks the entire bankroll.</p>':'')}
+function protection(){const s=summary(db.sel),c=s.c,cur=c.cur,last=s.l.rows.at(-1);
+ return `<div class="card" style="background:var(--warnbg)"><p style="margin-top:0">${WARNING}</p>This progression is not a reliable investment or source of income.</div>`
+ +'<div class="row" style="margin-bottom:12px">'+[1,2,3,4,5].map(i=>btn('Stage '+i,'sel:'+i,i==db.sel?'on':'')).join('')+'</div><p><small>Choosing a stage here also selects it on the dashboard.</small></p>'
+ +card(`Stage ${c.n} risk`,line('Current bankroll',money(s.l.bal,cur))+`<label>Planned next stake (blank = full balance)<input id="planned" value="${esc(planned)}" autocomplete="off"></label><div id="riskLines">${riskLines()}</div>`+(last?line('Last recorded stake',`${money(last.b.stake,cur)} (${share(last.b.stake,last.before)})`):'')+'<small>Recorded bets are already settled, so the app holds no open bets.</small>')
+ +card('Warning threshold',`<label>Percentage of bankroll<input id="threshold" type="number" min="1" max="100" value="${db.threshold}"></label><div class="row">${btn('Save threshold','th')}</div><p class="err">${message}</p><small>Current: ${db.threshold}%. Applies to all stages. Warnings never block a record.</small>`)
+ +card('Withdrawals',effect(s)+btn('Open withdrawals','nav:Withdrawals','w'))}
+function effect(s){const c=s.c,cur=c.cur,own=wdRecords().filter(r=>r.w.stage==c.n),old=sum(own.filter(r=>r.att),r=>r.w.amount),w1=winsNeeded(s.l.bal,c.target,c.odds),w0=winsNeeded(s.l.bal+s.out,c.target,c.odds);
+ return line('Starting capital',money(c.start,cur))+line('Total betting profit or loss',signed(s.net,cur))+line('Total withdrawn',money(s.out,cur))+line('Current available balance',money(s.l.bal,cur))+'<small>Starting capital + betting result − withdrawals = available balance. Withdrawals are not betting losses.</small>'+line('Full-balance wins needed to target',w1??'Not reachable')+(s.out?line('Without these withdrawals',w0??'Not reachable'):'')+(old?line('Withdrawn in archived attempts',money(old,cur)):'')}
+function withdrawals(){const s=summary(db.sel),cur=s.c.cur,own=wdRecords().filter(r=>r.w.stage==s.c.n).sort((a,b)=>order(b.w,a.w));
+ return '<div class="row" style="margin-bottom:12px">'+[1,2,3,4,5].map(i=>btn('Stage '+i,'sel:'+i,i==db.sel?'on':'')).join('')+'</div><p><small>Choosing a stage here also selects it on the dashboard.</small></p>'
+ +card(`Stage ${s.c.n}`,effect(s)+btn('Record withdrawal','wnew','p w'))
+ +(own.length?own.map(r=>card(`Withdrawal of ${money(r.w.amount,cur)}`,line('Date',new Date(r.w.time).toLocaleString())+line('Reason or note',esc(r.w.note)||'None')+line('Balance after',money(r.after,cur))+(r.att?`<small>Archived attempt ${r.att} (read-only)</small>`:'<div class="row">'+btn('Edit','wed:'+r.w.id)+btn('Delete','wrm:'+r.w.id,'danger')+'</div>'))).join(''):'<p>No withdrawals recorded for this stage.</p>')}
+function wcheck(){const d=view.d,w={id:d.id||db.next,stage:d.stage,time:new Date(d.when).getTime(),amount:cents(d.amount),note:d.note.trim()},c=cfg(w.stage),others=wdOf(w.stage).filter(x=>x.id!=w.id),bets=betsOf(w.stage);
+ const before=x=>order(x,w)<0,avail=replay(c,bets.filter(before),others.filter(before)).bal;
+ const error=!(w.time<=Date.now()+60000)?'Enter a date and time that is not in the future.':w.amount==null?'Enter an amount, such as 1,000.00.':w.amount>avail?'More than the available balance.':'';
+ return{w,c,others,bets,avail,error}}
+function wcalc(){const{w,c,others,bets,avail,error}=wcheck();let h=line('Balance available then',money(avail,c.cur));
+ if(!error){const l=replay(c,bets,[...others,w]);h+=line('Balance after withdrawal',money(avail-w.amount,c.cur))+(l.problem?'<p class="err">This conflicts with a later record in this stage.</p>':line('Updated stage balance',money(l.bal,c.cur)))}else if(view.d.amount)h+=`<p class="err">${error}</p>`;$('wcalc').innerHTML=h}
+function wsave(ok){const{w,c,others,bets,error}=wcheck();if(error)return fail(error);const old=db.wd.find(x=>x.id==w.id);
+ let l=replay(c,bets,[...others,w]);if(l.problem)return fail(conflict(c,l.problem));
+ if(old&&old.stage!=w.stage){const oc=cfg(old.stage);l=replay(oc,betsOf(old.stage),wdOf(old.stage).filter(x=>x.id!=w.id));if(l.problem)return fail(conflict(oc,l.problem))}
+ if(old&&!ok)return ask('Save changes to this withdrawal? Balances will be recalculated.',()=>wsave(true));
+ db.wd=db.wd.filter(x=>x.id!=w.id).concat(w);if(!old)db.next++;store();go({name:'Withdrawals'})}
+let hf={q:'',stage:0,from:'',to:'',outs:[]}, cal={month:null,day:null,stage:0}, an=0;
+function historyList(){const all=records(),q=hf.q.trim().toLowerCase();
+ const shown=all.filter(r=>{const b=r.b,d=dayKey(b.time);return(!hf.stage||b.stage==hf.stage)&&(!hf.from||d>=hf.from)&&(!hf.to||d<=hf.to)&&(!hf.outs.length||hf.outs.includes(b.out))&&(!q||[b.desc,b.book,b.note].some(t=>t.toLowerCase().includes(q)))}).sort((a,b)=>order(b.b,a.b));
+ return `<p>${shown.length} of ${all.length} records</p>`+(shown.length?shown.map(r=>recCard(r,true,true)).join(''):`<p>${all.length?'No records match these filters.':'No bets recorded yet.'}</p>`)}
+const compact=c=>{const u=Math.abs(c)/100;return(c>0?'+':c<0?'-':'')+(u>=1e6?(u/1e6).toFixed(1)+'M':u>=1e3?(u/1e3).toFixed(1)+'K':u.toFixed(0))};
+function calendar(){const today=dayKey(Date.now());cal.month=cal.month||today.slice(0,7);cal.day=cal.day||today;
+ const [y,m]=cal.month.split('-').map(Number),len=new Date(y,m,0).getDate(),blank=(new Date(y,m-1,1).getDay()+6)%7;
+ const recs=records().filter(r=>!cal.stage||r.b.stage==cal.stage).sort((a,b)=>order(a.b,b.b)),days=group(recs,r=>dayKey(r.b.time));
+ const keys=[...Array(len)].map((_,i)=>cal.month+'-'+String(i+1).padStart(2,'0'));
+ const cells=keys.map((k,i)=>{const a=days[k]||[];let h=`<b>${i+1}</b>`;if(a.length){h+='<span>'+['WIN','LOSS','VOID'].map(o=>{const n=a.filter(r=>r.b.out==o).length;return n?`<small class="${o[0]}">${n}${o[0]} </small>`:''}).join('')+'</span>';
+   for(const cur of ['GHS','USD']){const o=a.filter(r=>r.cur==cur);if(o.length){const v=sum(o,r=>profit(r.b));h+=`<small class="${v>0?'W':v<0?'L':'V'}">${cur=='GHS'?'₵':'$'}${compact(v)}</small>`}}}
+  return btn(h,'day:'+k,(a.length>1?'two ':a.length?'one ':'')+(k==cal.day?'pick':''))}).join('');
+ const el=keys.filter(k=>k<=today||days[k]),count=f=>el.filter(k=>f((days[k]||[]).length)).length,sel=days[cal.day]||[];
+ return chips('cs',cal.stage)+`<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">${btn('Previous','mv:-1')}<b>${new Date(y,m-1,1).toLocaleString('en',{month:'long',year:'numeric'})}</b>${btn('Next','mv:1')}</div><div class="cal">${['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=>`<span>${d}</span>`).join('')}${'<span></span>'.repeat(blank)}${cells}</div><p><small>W win, L loss, V void. Filled: 2 or more bets. Outlined: 1 bet. Plain: none.</small></p>`
+ +card('This month',line('Days with 2 bets',count(n=>n==2))+line('Days with 1 bet',count(n=>n==1))+line('Days with more than 2 bets',count(n=>n>2))+line('Days so far with no bets',count(n=>n==0)))
+ +card(new Date(cal.day+'T12:00').toLocaleDateString('en',{day:'numeric',month:'long',year:'numeric'}),sel.length?line('Bets recorded',sel.length)+['GHS','USD'].map(c=>{const o=sel.filter(r=>r.cur==c);return o.length?line(`Profit or loss (${c})`,signed(sum(o,r=>profit(r.b)),c)):''}).join(''):'No bets recorded on this date.')+sel.map(r=>recCard(r,true,false)).join('')}
+const meter=(label,f,col)=>`<div>${label}</div><div class="m"><i style="width:${f*100}%;background:var(${col})"></i></div>`;
+function lineChart(v){const top=Math.max(...v,1),p=v.map((x,i)=>[4+392*i/Math.max(v.length-1,1),154-148*x/top]);return `<svg viewBox="0 0 400 160" preserveAspectRatio="none" role="img" aria-label="Bankroll"><line x1="0" x2="400" y1="154" y2="154" style="stroke:var(--line)"/><polyline fill="none" style="stroke:var(--acc)" stroke-width="3" points="${p.join(' ')}"/></svg>`}
+function barChart(v){const top=Math.max(...v.map(Math.abs),1),w=400/Math.max(v.length,7);return `<svg viewBox="0 0 400 160" preserveAspectRatio="none" role="img" aria-label="Daily profit and loss">${v.map((x,i)=>{const h=76*Math.abs(x)/top;return `<rect x="${i*w+w*.15}" y="${x>=0?80-h:80}" width="${w*.7}" height="${h}" style="fill:var(${x>=0?'--win':'--err'})"/>`}).join('')}<line x1="0" x2="400" y1="80" y2="80" style="stroke:var(--line)"/></svg>`}
+function analytics(){const all=records(),rs=all.filter(r=>!an||r.b.stage==an).sort((a,b)=>order(a.b,b.b));
+ let wr=0,lr=0,lw=0,ll=0;for(const r of rs){if(r.b.out=='WIN'){wr++;lr=0}if(r.b.out=='LOSS'){lr++;wr=0}lw=Math.max(lw,wr);ll=Math.max(ll,lr)}
+ const n=o=>rs.filter(r=>r.b.out==o).length,w=n('WIN'),l=n('LOSS'),rate=x=>w+l?(Math.round(x*1000/(w+l))/10).toFixed(1)+'%':'No data';
+ let h=chips('as',an)+'<p><small>Includes archived attempts. Streaks follow bet time and skip voids.</small></p>'+card('Results',line('Total bets',rs.length)+line('Total wins',w)+line('Total losses',l)+line('Total voids',n('VOID'))+line('Win rate',rate(w))+line('Loss rate',rate(l))+line('Average odds',rs.length?odds(Math.round(sum(rs,r=>r.b.odds)/rs.length)):'No data')+line('Current winning streak',wr)+line('Longest winning streak',lw)+line('Current losing streak',lr)+line('Longest losing streak',ll));
+ if(!rs.length)h+=card('Money','No data');
+ for(const cur of ['GHS','USD']){const o=rs.filter(r=>r.cur==cur);if(!o.length)continue;
+  const staked=sum(o,r=>r.b.stake),back=sum(o,r=>r.b.stake+profit(r.b)),days=Object.entries(group(o,r=>dayKey(r.b.time))).map(([d,a])=>[d,sum(a,r=>profit(r.b))]).sort((a,b)=>a[0].localeCompare(b[0]));
+  const best=days.filter(d=>d[1]>0).sort((a,b)=>b[1]-a[1])[0],worst=days.filter(d=>d[1]<0).sort((a,b)=>a[1]-b[1])[0],show=d=>d?`${d[0]} ${signed(d[1],cur)}`:'No data',last=days.slice(-30);
+  h+=card(`Money (${cur})`,line('Total amount staked',money(staked,cur))+line('Total returns',money(back,cur))+line('Net profit or loss',signed(back-staked,cur))+line('Average stake',money(Math.round(staked/o.length),cur))+line('Best winning day',show(best))+line('Worst losing day',show(worst))+'<small>Void stakes count as staked and returned.</small>');
+  h+=card(`Daily profit and loss (${cur})`,barChart(last.map(d=>d[1]))+`<small>${last[0][0]} to ${last.at(-1)[0]}, last ${last.length} days with bets. Largest move: ${money(Math.max(...last.map(d=>Math.abs(d[1]))),cur)}</small>`)}
+ for(const c of db.cfg.filter(c=>!an||c.n==an)){const own=all.filter(r=>r.b.stage==c.n);let body='No data';
+  const pts=[...own.map(r=>({att:r.att,e:r.b,before:r.before,after:r.after})),...wdRecords().filter(r=>r.w.stage==c.n).map(r=>({att:r.att,e:r.w,before:r.before,after:r.after}))];
+  if(pts.length){const g=group(pts,r=>r.att),ids=Object.keys(g).map(Number).filter(a=>a).sort((a,b)=>a-b),v=[];
+   for(const a of [...ids,0]){const rows=(g[a]||[]).sort((x,y)=>order(x.e,y.e));v.push(a?rows[0].before:c.start,...rows.map(r=>r.after))}
+   body=lineChart(v)+`<small>Left to right in time order, including withdrawals. A reset returns to the starting capital. Highest: ${money(Math.max(...v),c.cur)}. Latest: ${money(v.at(-1),c.cur)}.</small>`}
+  h+=card(`Stage ${c.n} bankroll over time`,body)}
+ h+=card('Wins versus losses',w+l?meter('Wins: '+w,w/Math.max(w,l),'--acc')+meter('Losses: '+l,l/Math.max(w,l),'--err'):'No data');
+ return h+card('Stage progress comparison',db.cfg.map(c=>{const s=summary(c.n);return meter(`Stage ${c.n}: ${s.pct.toFixed(1)}%`,s.pct/100,'--acc')}).join(''))}
+const wdOf=n=>db.wd.filter(w=>w.stage==n&&!w.arch);
+function wdRecords(){return db.cfg.flatMap(c=>[...replay(c,betsOf(c.n),wdOf(c.n)).taken.map(r=>({...r,cur:c.cur,att:0})),...db.resets.filter(x=>x.stage==c.n).flatMap((x,i)=>replay({start:x.start},db.bets.filter(b=>b.arch==x.id),db.wd.filter(w=>w.arch==x.id)).taken.map(r=>({...r,cur:c.cur,att:i+1})))])}
+function summary(n){const c=cfg(n),l=replay(c,betsOf(n),wdOf(n));const net=l.rows.reduce((t,r)=>t+profit(r.b),0),out=l.taken.reduce((t,r)=>t+r.w.amount,0);const count=o=>l.rows.filter(r=>r.b.out==o).length;
+ const status=l.bal==0?'STOPPED':l.bal>=c.target?'TARGET REACHED':c.stopped?'STOPPED':l.rows.length?'IN PROGRESS':'NOT STARTED';
+ const pct=Math.floor(Math.min(Math.max(l.bal-c.start,0),c.target-c.start)*1000/(c.target-c.start))/10;
+ return{c,l,net,out,status,pct,w:count('WIN'),x:count('LOSS'),v:count('VOID')}}
+const tone=(a,b)=>/profit|result/i.test(a)?(String(b).startsWith('+')?'W':String(b).startsWith('-')?'L':'V'):'';
+const line=(a,b)=>`<div class="l"><span>${a}</span><b class="${tone(a,b)}">${b}</b></div>`;
+const card=(t,h)=>`<div class="card"><h2>${t}</h2>${h}</div>`;
+const bar=s=>`<div class="bar"><i style="width:${s.pct}%"></i></div>`+line('Progress from start to target',s.pct.toFixed(1)+'%');
+const risk='<p class="err"><small class="err">No result is certain. A losing bet loses its whole stake, and staking the full balance can lose all of it. Only use money you can afford to lose.</small></p>';
+const btn=(label,act,cls='',off=false)=>`<button class="${cls}" data-a="${act}" ${off?'disabled':''}>${label}</button>`;
+const figures=s=>line('Starting capital',money(s.c.start,s.c.cur))+line('Target',money(s.c.target,s.c.cur))+line('Current balance',money(s.l.bal,s.c.cur))+bar(s)+line('Wins / Losses / Voids',`${s.w} / ${s.x} / ${s.v}`)+line('Bets recorded',s.l.rows.length)+line('Betting profit or loss',signed(s.net,s.c.cur))+line('Total withdrawn',money(s.out,s.c.cur));
+const betCard=(r,cur)=>card(`Stage ${r.b.stage} · <span class="${r.b.out[0]}">${r.b.out}</span>`,`<small>${new Date(r.b.time).toLocaleString()}</small><div class="note">${esc(r.b.desc)}</div>`+(r.b.book?line('Bookmaker',esc(r.b.book)):'')+line('Stake at odds '+odds(r.b.odds),money(r.b.stake,cur))+line('Profit or loss',signed(profit(r.b),cur))+line('Balance after',money(r.after,cur))+(r.b.stake!=r.before?'<small>Stake differed from the full balance</small><br>':'')+(r.b.note?`<small class="note">${esc(r.b.note)}</small><br>`:'')+btn('Edit or delete','edit:'+r.b.id));
+const NAV=['Dashboard','Rollover Tips','Stages','Bet History','Calendar','Analytics','Capital Protection','Withdrawals','Settings'];
+const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICONS={person:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-8 15-8 16 0"/>','Edit profile':'',account:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="9.5" r="3"/><path d="M6 18.5c1.5-3 10.5-3 12 0"/>',back:'<path d="M19 12H5m6-6-6 6 6 6"/>',
+ 'Rollover Tips':'<circle cx="12" cy="12" r="9"/><path d="M12 8l4 3-1.5 4.5h-5L8 11zM12 8V3M16 11l4.5-1.5M14.5 15.5l2.5 4M9.5 15.5l-2.5 4M8 11 3.500 9.500"/>',
+ 'Owner: Add Daily Tips':'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+ 'Dashboard':'<path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/>','Stages':'<path d="M4 20v-5h5v-5h5V5h6v15z"/>','Bet History':'<path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5M4 4v4.5h4.5M12 8v4l3 2"/>',
+ 'Calendar':'<path d="M4 6h16v14H4zM4 10h16M8 3v5M16 3v5"/>','Analytics':'<path d="M4 20h16M7 17v-5M12 17V6M17 17v-8"/>','Capital Protection':'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/>',
+ 'Withdrawals':'<path d="M3 8h18v12H3zM12 12v5m-2.5-2.5L12 17l2.5-2.5M7 8V4h10v4"/>','Settings':'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'};
+const MAIN=['Dashboard','Stages','Bet History','Calendar','Analytics'];
+let menuOpen=false, trail=[];
+// The section a screen belongs to, used to highlight the menu.
+const section=n=>n=='Delete account'||n=='Edit profile'||n=='Profile photo'?'Settings':n=='Stage'?'Stages':n=='Edit stage'?'Stages':n=='Withdrawal'?'Withdrawals':n=='Form'?'':n;
+function topBar(){const n=view.name,sub=!MAIN.includes(n),cur=section(n);
+ const menu=`<button class="icon" data-a="menu" aria-label="Open menu" aria-haspopup="menu" aria-expanded="${menuOpen}">${me()?avatar(36):svg(ICONS.account)}</button>`+(menuOpen?'<div class="menu" role="menu">'+(me()?`<button role="menuitem" class="who" data-a="phopen" aria-label="Change profile photo, ${esc(me().name)}, ${esc(me().email)}">${avatar(48)}<span class="txt"><b>${esc(me().name)}</b><small>${esc(me().email)}</small></span></button>`:'')+[...NAV,...(owner()!='user'?['Owner: Add Daily Tips']:[])].map(x=>`<button role="menuitem" data-a="nav:${x}" ${x==cur?'aria-current="page"':''}>${svg(ICONS[x])}<span>${x}</span></button>`).join('')+'</div>':'');
+ $('left').innerHTML=sub?`<button class="icon" data-a="up" aria-label="Back">${svg(ICONS.back)}</button>`:menu;$('right').innerHTML=(n=='Rollover Tips'&&db.adult&&owner()=='owner'?`<button class="icon" data-a="nav:Owner: Add Daily Tips" aria-label="Edit tips">${svg(ICONS['Owner: Add Daily Tips'])}</button>`:'')+(sub?menu:'')}
+// Menu choices start again from the dashboard, so Back never piles up screens.
+function menuGo(name){menuOpen=false;if(name==view.name)return render();trail=name=='Dashboard'?[]:[{name:'Dashboard'}];go({name})}
+function goUp(){menuOpen=false;if(view.name=='Form')return go(back);if(view.name=='Withdrawal')return go({name:'Withdrawals'});if(view.name=='Edit stage')return go({name:'Stage',n:view.d.n});go(trail.pop()||{name:'Dashboard'})}
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&menuOpen){menuOpen=false;render()}});
+let view={name:'Dashboard'}, back='Dashboard', message='';
+function go(v){if(v.name!='Form'&&v.name!='Edit stage')message='';if(v.name!=view.name)planned='';view=v;render();scrollTo(0,0)}
+function render(){applyTheme();if(needAuth())return renderAuth();if(photoStep())return renderPhotoStep();if(needLock())return renderLock();if(needsProfile(db.signedIn,db.acct))return renderProfileGate();const n=view.name;$('title').textContent=n=='Dashboard'?'09 Rollover Tracker':n=='Stage'?'Stage '+view.n:n=='Form'?(view.d.id?'Edit bet':'Record new bet'):n=='Withdrawal'?(view.d.id?'Edit withdrawal':'Record withdrawal'):n;
+ topBar();
+ let h=saves?'':'<p class="warn">This viewer cannot save data. Entries disappear when you close the page.</p>';
+ if(n=='Dashboard'){const s=summary(db.sel),c=s.c,today=new Date().toDateString();
+  const done=s.l.rows.filter(r=>new Date(r.b.time).toDateString()==today).length;
+  const open=s.status=='NOT STARTED'||s.status=='IN PROGRESS',rem=winsNeeded(s.l.bal,c.target,c.odds);
+  h+=card(`Stage ${c.n} · ${s.status}`,`<small>Current bankroll</small><div class="big">${money(s.l.bal,c.cur)}</div>`+bar(s)+line('Starting capital',money(c.start,c.cur))+line('Target bankroll',money(c.target,c.cur))+line('Total betting profit or loss',signed(s.net,c.cur))+line('Total withdrawn',money(s.out,c.cur))+(db.resets.some(x=>x.stage==c.n)?line('Result of archived attempts',signed(sum(records().filter(r=>r.att&&r.b.stage==c.n),r=>profit(r.b)),c.cur)):'')+btn('Change stage','nav:Stages'));
+  h+=btn('RECORD NEW BET','new:'+c.n,'p w')+btn('Rollover Tips','nav:Rollover Tips','w')+(s.status=='STOPPED'?'<p class="err">This stage is stopped. Record only bets that were already placed.</p>':'<br><br>');
+  h+=card('Today',line('Completed bets',done)+line('Remaining planned bets',open?Math.max(c.perDay-done,0):0)+`<small>The plan of ${c.perDay} per day is not a requirement. You can skip bets.</small>`);
+  h+=card('Record',line('Winning bets',s.w)+line('Losing bets',s.x)+line('Void bets',s.v)+line('Days with recorded bets',new Set(s.l.rows.map(r=>new Date(r.b.time).toDateString())).size));
+  h+=card('Theoretical path to target',(rem==null?'The target cannot be reached from a zero balance.':line('Consecutive full-balance wins still needed',rem)+(rem?line('Chance of that run at break-even',chance(c.odds,rem)):'')+`<small>Assumes odds of ${odds(c.odds)} and a win rate of 1 ÷ odds. Your real win rate may be lower.</small>`)+risk)}
+ else if(n=='Stages'){h+=db.cfg.map(c=>{const s=summary(c.n);return card(`Stage ${c.n} · ${s.status}`,figures(s)+'<div class="row">'+btn('Open','open:'+c.n)+btn(db.sel==c.n?'Selected':'Select','sel:'+c.n,'p',db.sel==c.n)+'</div>')}).join('')+risk}
+ else if(n=='Stage'){const s=summary(view.n),c=s.c,w=winsNeeded(c.start,c.target,c.odds);
+  h+=card(s.status,figures(s)+line('Planned odds',odds(c.odds))+line('Planned bets per day',c.perDay)+line('Theoretical wins from start',w)+line('Theoretical days',w/c.perDay)+line('Theoretical balance',money(theory(c,w),c.cur))+line('Chance of that run at break-even',chance(c.odds,w))+risk);
+  h+=btn('RECORD NEW BET','new:'+c.n,'p w')+btn('Select this stage','sel:'+c.n,'w',db.sel==c.n)+btn('Edit stage settings','cfg:'+c.n,'w')+(s.l.bal>0?btn(c.stopped?'Resume stage':'Stop stage','stop:'+c.n,'w'):'')+btn('Reset stage','reset:'+c.n,'w danger',!(s.l.rows.length+s.l.taken.length))+`<p class="err">${message}</p>`+'<h2 style="margin-top:20px">History</h2>';
+  h+=s.l.rows.length?[...s.l.rows].reverse().map(r=>betCard(r,c.cur)).join(''):'<p>No bets recorded for this stage.</p>';
+  const arch=records().filter(r=>r.att&&r.b.stage==c.n).sort((a,b)=>order(b.b,a.b));if(arch.length)h+='<h2>Archived attempts</h2>'+arch.map(r=>recCard(r,false,false)).join('')}
+ else if(n=='Bet History'){const inp=(k,label,type)=>`<label>${label}<input data-h="${k}" type="${type}" value="${esc(hf[k])}"></label>`;
+  h+=inp('q','Search description, bookmaker or notes','search')+chips('hs',hf.stage)+inp('from','From date','date')+inp('to','To date','date')+'<div class="row">'+['WIN','LOSS','VOID'].map(o=>btn(o,'ho:'+o,hf.outs.includes(o)?'on':'')).join('')+btn('Clear filters','hc')+'</div><div id="list">'+historyList()+'</div>';
+  h+=card('Preview data','<small>Permanently clears everything entered in this HTML preview, including archives.</small><br>'+btn('Erase preview data','erase','danger'))}
+ else if(n=='Calendar')h+=calendar();
+ else if(n=='Capital Protection')h+=protection();
+ else if(n=='Withdrawals')h+=withdrawals();
+ else if(n=='Delete account')h+=deleteScreen();
+ else if(n=='Edit profile')h+=editProfileScreen();
+ else if(n=='Profile photo')h+=photoScreen();
+ else if(n=='Rollover Tips')h+=tipsScreen();
+ else if(n=='Owner: Add Daily Tips')h+=adminScreen();
+ else if(n=='Withdrawal'){const d=view.d;const inp=(k,label,type='text')=>`<label>${label}<input data-f="${k}" type="${type}" value="${esc(d[k])}" maxlength="200" autocomplete="off"></label>`;
+  h+=inp('when','Withdrawal date and time','datetime-local')+'<label>Stage</label><div class="row">'+[1,2,3,4,5].map(i=>btn(i,'fs:'+i,d.stage==i?'on':'')).join('')+'</div>'+inp('amount',`Amount (${cfg(d.stage).cur})`)+inp('note','Reason or note')+'<div id="wcalc"></div>'+`<p class="err">${message}</p>`+btn(d.id?'Save changes':'Save withdrawal','wsave','p w')+btn('Cancel','wback','w')}
+ else if(n=='Analytics')h+=analytics();
+ else if(n=='Form'){const d=view.d;
+  const inp=(k,label,type='text')=>`<label>${label}<input id="f_${k}" data-f="${k}" type="${type}" value="${esc(d[k])}" maxlength="300" autocomplete="off"></label>`;
+  h+=inp('when','Bet date and time','datetime-local')+'<label>Stage</label><div class="row">'+[1,2,3,4,5].map(i=>btn(i,'fs:'+i,d.stage==i?'on':'')).join('')+'</div>'+inp('desc','Description or reference')+inp('book','Bookmaker (optional)')+'<div id="avail"></div>'+inp('stake',`Actual stake (${cfg(d.stage).cur})`)+btn('Use full balance','full')+'<div id="stakeMsg"></div>'+inp('odds','Decimal odds')+'<label>Outcome</label><div class="row">'+['WIN','LOSS','VOID'].map(o=>btn(o,'out:'+o,d.out==o?'on':'')).join('')+'</div>'+inp('note','Notes (optional)')+'<div id="calc" style="margin-top:12px"></div>'+risk+`<p class="err">${message}</p>`+btn(d.id?'Save changes':'Save bet','save','p w')+(d.id?btn('Delete bet','del','w'):'')+btn('Cancel','cancel','w')}
+ else if(n=='Edit stage'){const d=view.d;const inp=(k,label)=>`<label>${label}<input data-f="${k}" value="${esc(d[k])}"></label>`;
+  h+=card(`Stage ${d.n} settings (${cfg(d.n).cur})`,inp('start','Starting capital')+inp('target','Target')+inp('odds','Planned odds')+inp('perDay','Planned bets per day')+`<p class="err">${message}</p>`+btn('Save','savecfg','p w')+btn('Cancel','open:'+d.n,'w'))}
+ else h+=settings();
+ $('main').innerHTML=h; if(n=='Edit profile')lockFields(); if(n=='Profile photo')drawCrop(); if(tf.saving&&n=='Owner: Add Daily Tips')document.querySelectorAll('#main button,#main input,#main select,#main textarea').forEach(el=>el.disabled=true); document.querySelector('.strip .on')?.scrollIntoView({block:'nearest',inline:'center'}); if(n=='Form')calc();if(n=='Withdrawal')wcalc()}
+function draft(){const d=view.d;return{id:d.id||db.next,stage:d.stage,time:new Date(d.when).getTime(),desc:d.desc.trim(),book:d.book.trim(),stake:cents(d.stake),odds:parseOdds(d.odds),out:d.out,note:d.note.trim()}}
+function check(){const b=draft(),c=cfg(b.stage),others=betsOf(b.stage).filter(x=>x.id!=b.id);
+ const wd=wdOf(b.stage),avail=replay(c,others.filter(x=>order(x,b)<0),wd.filter(x=>order(x,b)<0)).bal;
+ let error='';if(!(b.time<=Date.now()+60000))error='Enter a date and time that is not in the future.';
+ else if(b.stake==null)error='Enter a stake, such as 1,000.00.';else if(b.stake>avail)error='Stake exceeds the available balance.';
+ else if(b.odds==null)error='Odds must be from 1.01 to 1000.';else if(!b.out)error='Select an outcome.';
+ return{b,c,others,wd,avail,error}}
+function calc(){const{b,c,others,wd,avail}=check(),cur=c.cur,ok=b.stake!=null&&b.stake<=avail;
+ $('avail').innerHTML=line('Balance available',money(avail,cur));
+ $('stakeMsg').innerHTML=b.stake==null?'':b.stake>avail?'<p class="err">Stake exceeds the available balance.</p>':line('Share of bankroll staked',share(b.stake,avail))+(over(b.stake,avail)?`<p class="err">Risk warning: this stake is more than your ${db.threshold}% threshold.</p>`:'')+(b.stake==avail?'<p class="err">This is your entire balance. A loss would wipe it out.</p>':`<p class="warn">Warning: this stake differs from the planned full-balance progression (${money(avail,cur)}).</p>`);
+ let h='';if(ok&&b.odds){const r=ret(b.stake,b.odds);h=line('Potential return',money(r,cur))+line('Potential profit',money(r-b.stake,cur));
+  if(b.out&&b.time){const l=replay(c,[...others,b],wd);h+=line('Actual profit or loss',signed(profit(b),cur));
+   if(l.problem)h+='<p class="err">This change conflicts with a later record in this stage.</p>';
+   else{const pct=Math.floor(Math.min(Math.max(l.bal-c.start,0),c.target-c.start)*1000/(c.target-c.start))/10;
+    h+=line('Balance after this bet',money(avail+profit(b),cur))+line('Updated stage balance',money(l.bal,cur))+line('Updated target progress',pct.toFixed(1)+'%')}}
+  h=card('Calculation',h)}$('calc').innerHTML=h}
+const conflict=(c,p)=>`Not saved. In Stage ${c.n}, the ${p.e.amount!==undefined?'withdrawal':'bet stake'} of ${money(p.e.amount??p.e.stake,c.cur)} dated ${new Date(p.e.time).toLocaleString()} exceeds the balance at that time, ${money(p.bal,c.cur)}. Check the amount, or correct that record first.`;
+function ask(text,then,phrase,labels){$('yes').textContent=labels?.yes||'Confirm';$('no').textContent=labels?.no||'Cancel';$('dlgText').textContent=text+(phrase?' Type '+phrase+' to confirm.':'');$('phraseBox').hidden=!phrase;$('phrase').value='';$('yes').disabled=!!phrase;$('phrase').oninput=()=>$('yes').disabled=$('phrase').value.trim()!==phrase;$('yes').onclick=()=>{$('dlg').close();then()};$('no').onclick=()=>$('dlg').close();$('dlg').showModal()}
+const local=t=>new Date(t-new Date(t).getTimezoneOffset()*60000).toISOString().slice(0,16);
+function form(d){back=view.name=='Stage'?{...view}:{name:view.name};message='';go({name:'Form',d})}
+function fail(m){message=esc(m);render()}
+function save(ok){const{b,c,others,wd,avail,error}=check();if(error)return fail(error);
+ const old=db.bets.find(x=>x.id==b.id);if(old&&old.arch)return fail('Archived bets cannot be edited.');
+ let l=replay(c,[...others,b],wd);if(l.problem)return fail(conflict(c,l.problem));
+ if(old&&old.stage!=b.stage){const oc=cfg(old.stage);l=replay(oc,betsOf(old.stage).filter(x=>x.id!=b.id),wdOf(old.stage));if(l.problem)return fail(conflict(oc,l.problem))}
+ const w=[];if(b.stake==avail)w.push('This stake is your ENTIRE balance. A loss would wipe out the whole bankroll.');
+ if(over(b.stake,avail))w.push(`This stake is more than your ${db.threshold}% warning threshold.`);
+ if(!old&&summary(b.stage).status=='STOPPED')w.push('This stage is stopped. Record only a bet that was already placed.');
+ if(!old&&others.some(x=>x.stake==b.stake&&x.odds==b.odds&&x.out==b.out&&Math.abs(x.time-b.time)<300000))w.push('Possible duplicate: the same stake, odds and outcome within 5 minutes.');
+ if(old)w.push('Save changes to this bet? Balances will be recalculated.');
+ if(w.length&&!ok)return ask(w.join('\n\n'),()=>save(true));
+ db.bets=db.bets.filter(x=>x.id!=b.id).concat(b);if(!old)db.next++;store();go(back)}
+const conflictDelete=(c,p)=>ask(conflict(c,p).replace('Not saved','Not deleted'),()=>{});
+document.addEventListener('input',e=>{if(e.target.id=='planned'){planned=e.target.value;$('riskLines').innerHTML=riskLines();return}const f=e.target.dataset.h;if(f){hf[f]=e.target.value;$('list').innerHTML=historyList();return}const k=e.target.dataset.f;if(!k)return;view.d[k]=e.target.value;if(view.name=='Form')calc();if(view.name=='Withdrawal')wcalc()});
+document.addEventListener('click',e=>{if(menuOpen&&!e.target.closest('.menu,[data-a=menu]')){menuOpen=false;render();return}
+ const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const a=el.dataset.a,i=a.indexOf(':'),k=i<0?a:a.slice(0,i),v=i<0?'':a.slice(i+1),d=view.d;
+ if(k=='menu'){menuOpen=!menuOpen;return render()}
+ if(k=='up')return goUp();
+ if(photoClick(k))return;
+ if(profileClick(k))return;
+ if(tipsClick(k,v))return;
+ if(themeClick(k,v))return;
+ if(authClick(k,v))return;
+ if(securityClick(k,v))return;
+ else if(k=='nav'){if(el.closest('.menu'))menuGo(v);else{trail.push({...view});go({name:v})}}else if(k=='open'){if(view.name!='Edit stage')trail.push({...view});go({name:'Stage',n:+v})}else if(k=='sel'){db.sel=+v;store();render()}
+ else if(k=='new')form({id:0,stage:+v,when:local(Date.now()),desc:'',book:'',stake:'',odds:'1.20',out:'',note:''});
+ else if(k=='edit'){const b=db.bets.find(x=>x.id==+v);form({...b,when:local(b.time),stake:amt(b.stake),odds:odds(b.odds)})}
+ else if(k=='fs'){d.stage=+v;render()}else if(k=='out'){d.out=v;render()}else if(k=='full'){d.stake=amt(check().avail);render()}
+ else if(k=='save')save(false);else if(k=='cancel')go(back);
+ else if(k=='del')ask('Delete this bet? Later balances will be recalculated.',()=>{const old=db.bets.find(x=>x.id==d.id),c=cfg(old.stage),l=replay(c,betsOf(old.stage).filter(x=>x.id!=d.id),wdOf(old.stage));if(l.problem)return fail(conflict(c,l.problem));db.bets=db.bets.filter(x=>x.id!=d.id);store();go(back)});
+ else if(k=='hs'){hf.stage=+v;render()}else if(k=='ho'){hf.outs=hf.outs.includes(v)?hf.outs.filter(x=>x!=v):[...hf.outs,v];render()}else if(k=='hc'){hf={q:'',stage:0,from:'',to:'',outs:[]};render()}
+ else if(k=='cs'){cal.stage=+v;render()}else if(k=='day'){cal.day=v;render()}else if(k=='as'){an=+v;render()}
+ else if(k=='mv'){const [y,m]=cal.month.split('-').map(Number);cal.month=dayKey(new Date(y,m-1+Number(v),1,12).getTime()).slice(0,7);cal.day=cal.month+'-01';render()}
+ else if(k=='rm'){const old=db.bets.find(x=>x.id==+v),c=cfg(old.stage);ask(`Delete this Stage ${old.stage} bet of ${money(old.stake,c.cur)} (${old.out})? It is removed permanently.`,()=>{const l=replay(c,betsOf(old.stage).filter(x=>x.id!=old.id),wdOf(old.stage));if(l.problem){conflictDelete(c,l.problem);return}db.bets=db.bets.filter(x=>x.id!=old.id);store();render()})}
+ else if(k=='reset'){const c=cfg(+v),s=summary(+v);ask(`Reset Stage ${c.n}? ${s.l.rows.length} bets and ${s.l.taken.length} withdrawals will be archived and the balance returns from ${money(s.l.bal,c.cur)} to ${money(c.start,c.cur)}. Archived records stay in the app and cannot be edited. This does not recover lost money and cannot be undone.`,()=>{const id=db.resets.length+1;db.resets.push({id,stage:c.n,start:c.start,at:Date.now()});const bs=betsOf(c.n),ws=wdOf(c.n);[...bs,...ws].forEach(x=>x.arch=id);c.stopped=false;store();render()},'RESET STAGE '+c.n)}
+ else if(k=='wnew'){message='';go({name:'Withdrawal',d:{id:0,stage:db.sel,when:local(Date.now()),amount:'',note:''}})}
+ else if(k=='wed'){const w=db.wd.find(x=>x.id==+v);message='';go({name:'Withdrawal',d:{...w,when:local(w.time),amount:amt(w.amount)}})}
+ else if(k=='wsave')wsave(false);else if(k=='wback')go({name:'Withdrawals'});
+ else if(k=='wrm'){const old=db.wd.find(x=>x.id==+v),c=cfg(old.stage);ask(`Delete the withdrawal of ${money(old.amount,c.cur)}? It is removed permanently and balances are recalculated.`,()=>{const l=replay(c,betsOf(c.n),wdOf(c.n).filter(x=>x.id!=old.id));if(l.problem)return conflictDelete(c,l.problem);db.wd=db.wd.filter(x=>x.id!=old.id);store();render()})}
+ else if(k=='th'){const t=Number($('threshold').value);if(!Number.isInteger(t)||t<1||t>100){fail('Enter a whole number from 1 to 100.');return}db.threshold=t;message='';store();render()}
+ else if(k=='stop'){const c=cfg(+v),flip=()=>{c.stopped=!c.stopped;store();render()};c.stopped?flip():ask('Stop this stage? You will be warned before adding records.',flip)}
+ else if(k=='cfg'){const c=cfg(+v);message='';go({name:'Edit stage',d:{n:c.n,start:amt(c.start),target:amt(c.target),odds:odds(c.odds),perDay:String(c.perDay)}})}
+ else if(k=='savecfg'){const s=cents(d.start),t=cents(d.target),o=parseOdds(d.odds),p=Number(d.perDay);
+  if(!s||!t||t<=s||!o||!Number.isInteger(p)||p<1||p>20)return fail('Check the values: target above starting capital, odds 1.01 to 1000, bets per day 1 to 20.');
+  const c={...cfg(d.n),start:s,target:t,odds:o,perDay:p},l=replay(c,betsOf(d.n),wdOf(d.n));if(l.problem)return fail(conflict(c,l.problem));db.cfg[d.n-1]=c;store();go({name:'Stage',n:d.n})}
+ else if(k=='erase')ask('Erase all bets and stage changes in this preview?',()=>{db={theme:db.theme,cfg:DEF.map(c=>({...c})),bets:[],resets:[],wd:[],threshold:10,sel:1,next:1,pin:db.pin,timeout:db.timeout,...keepAccount()};store();location.reload()})});
+
+// ---- Preview security: demonstrates the flow. Browser data stays readable, so this is not real protection.
+let locked=!!db.pin, skipped=false, first=null, pinMsg='', forgot=false, away=0, exported=null;
+const canHash=!!(window.crypto&&crypto.subtle);
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function derive(pin,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
+ return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new Uint8Array(salt.match(/../g).map(h=>parseInt(h,16))),iterations:600000},k,256))}
+const needLock=()=>forgot||locked||(!db.pin&&!skipped);
+function renderLock(){$('left').innerHTML=$('right').innerHTML='';menuOpen=false;const create=!db.pin&&!forgot;$('title').textContent=forgot?'Forgot PIN':create?'Create your PIN':'Locked';
+ const field=`<label>${create?(first?'Confirm PIN':'New six-digit PIN'):'Six-digit PIN'}<input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>`;
+ let h='<p class="warn">Preview only. This browser lock does not protect your data like the Android app does. Do not use your real PIN.</p>';
+ if(forgot)h+='<p class="err">Erasing permanently deletes every record, setting and the PIN in this preview. Only a backup file saved earlier can bring records back.</p><label>Type ERASE ALL DATA<input id="wipe" autocomplete="off"></label>'+`<p class="err">${pinMsg}</p>`+btn('Erase everything','wipe','w danger')+btn('Back to PIN entry','back','w');
+ else{h+=(create?'<p>The app cannot recover a forgotten PIN. Keep a backup.</p>':'')+(canHash?field:'<p class="err">This viewer cannot run the PIN check.</p>')+`<p class="err">${pinMsg}</p>`+btn(create?(first?'Create PIN':'Continue'):'Unlock','pin','p w',!canHash);
+  h+=create?btn('Skip PIN (preview only)','skip','w'):btn('Forgot PIN?','forgot','w')}
+ $('main').innerHTML=h;$('pin')?.focus()}
+let busy=false, changing=false;
+async function submitPin(){const v=$('pin')?.value||'';if(busy)return;if(!/^\d{6}$/.test(v)){pinMsg='Enter six digits.';return render()}
+ if(!db.pin){if(!first){first=v;pinMsg=''}else if(first!==v){first=null;pinMsg='The PINs did not match. Start again.'}else{busy=true;const salt=hex(crypto.getRandomValues(new Uint8Array(16)));db.pin={salt,hash:await derive(v,salt),fails:0,until:0,timeout:db.timeout??30};busy=false;first=null;pinMsg='';skipped=false;locked=false;store()}return render()}
+ const wait=db.pin.until-Date.now();if(wait>0){pinMsg=`Too many wrong PINs. Wait ${Math.ceil(wait/1000)} seconds.`;return render()}
+ busy=true;db.pin.fails++;const d=[30,60,300][db.pin.fails-5]??(db.pin.fails>=5?900:0);db.pin.until=Date.now()+d*1000;store();
+ const ok=await derive(v,db.pin.salt)===db.pin.hash;busy=false;
+ if(ok){db.pin.fails=0;db.pin.until=0;locked=false;pinMsg='';if(changing){changing=false;db.timeout=db.pin.timeout;delete db.pin;skipped=false}store()}else pinMsg='Wrong PIN.'+(d?` Wait ${d} seconds before trying again.`:'');render()}
+function lockNow(){if(!db.pin)return;locked=true;pinMsg='';$('dlg').close();render()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){away=Date.now();if(db.pin&&!locked&&db.pin.timeout===0)lockNow()}else if(away&&db.pin&&!locked&&Date.now()-away>=db.pin.timeout*1000)lockNow()});
+document.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.id=='pin')submitPin()});
+// ---- Export, backup and restore (same backup format as the Android app)
+const dec=c=>(c<0?'-':'')+(Math.abs(c)/100).toFixed(2);
+const cell=t=>{t=String(t);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+const csv=rows=>'﻿'+rows.map(r=>r.join(',')+'\r\n').join('');
+function betsCsv(){return csv([['Date','Stage','Archived attempt','Currency','Description','Bookmaker','Stake','Odds','Outcome','Profit/Loss','Balance after','Notes'],...records().sort((a,b)=>order(a.b,b.b)).map(r=>[local(r.b.time).replace('T',' '),r.b.stage,r.att||'',r.cur,cell(r.b.desc),cell(r.b.book),dec(r.b.stake),odds(r.b.odds),r.b.out,dec(profit(r.b)),dec(r.after),cell(r.b.note)])])}
+function stagesCsv(){const a=records(),w=wdRecords();return csv([['Stage','Status','Currency','Starting capital','Target','Current balance','Progress %','Wins','Losses','Voids','Betting profit/loss','Withdrawn','Archived profit/loss','Archived withdrawn'],...db.cfg.map(c=>{const s=summary(c.n);return[c.n,s.status,c.cur,dec(c.start),dec(c.target),dec(s.l.bal),s.pct.toFixed(1),s.w,s.x,s.v,dec(s.net),dec(s.out),dec(sum(a.filter(r=>r.att&&r.b.stage==c.n),r=>profit(r.b))),dec(sum(w.filter(r=>r.att&&r.w.stage==c.n),r=>r.w.amount))]})])}
+const DEFAULTS=JSON.stringify(DEF);
+const keepAccount=()=>Object.fromEntries(['acct','pending','signedIn','code','tips','tipDays','adult','adminPreview','ownerCheck'].filter(k=>k in db).map(k=>[k,db[k]]));
+function backupText(){const base=JSON.parse(DEFAULTS);return JSON.stringify({format:'09rollover-backup',version:1,theme:db.theme,selectedStage:db.sel,threshold:db.threshold,
+ stages:db.cfg.filter((c,i)=>JSON.stringify(c)!==JSON.stringify(base[i])).map(c=>({number:c.n,startCents:c.start,targetCents:c.target,odds:c.odds,betsPerDay:c.perDay,stopped:c.stopped})),
+ resets:db.resets.map(r=>({id:r.id,stage:r.stage,resetAt:r.at,startCents:r.start})),
+ bets:db.bets.map(b=>({id:b.id,token:b.token||'preview-bet-'+b.id,archiveId:b.arch||0,stage:b.stage,time:b.time,description:b.desc,bookmaker:b.book,stakeCents:b.stake,odds:b.odds,outcome:b.out,note:b.note})),
+ withdrawals:db.wd.map(w=>({id:w.id,token:w.token||'preview-withdrawal-'+w.id,archiveId:w.arch||0,stage:w.stage,time:w.time,amountCents:w.amount,note:w.note}))},null,1)}
+function readBackup(text){const j=JSON.parse(text),need=(c,m)=>{if(!c)throw Error(m)};need(['09rollover-backup','nine9-backup','growth-tracker-backup','growth120-backup'].includes(j.format)&&j.version===1,'This is not a supported 09 Rollover Tracker backup.');
+ const int=(v,lo,hi)=>{need(Number.isSafeInteger(v)&&v>=lo&&v<=hi,'A value is missing or out of range.');return v},str=v=>{need(typeof v==='string','Text is missing.');return v},list=v=>{need(Array.isArray(v),'A list is missing.');return v},uniq=a=>need(new Set(a).size===a.length,'A record appears twice.');
+ const cfgs=JSON.parse(DEFAULTS);uniq(list(j.stages).map(x=>x.number));for(const x of j.stages){const c=cfgs[int(x.number,1,5)-1];Object.assign(c,{start:int(x.startCents,1,1e13),target:int(x.targetCents,1,1e13),odds:int(x.odds,101,100000),perDay:int(x.betsPerDay,1,20),stopped:x.stopped===true});need(c.target>c.start,'A target is not above its starting capital.')}
+ const resets=list(j.resets).map(x=>({id:int(x.id,1,1e12),stage:int(x.stage,1,5),at:int(x.resetAt,0,8e15),start:int(x.startCents,1,1e15)}));uniq(resets.map(r=>r.id));
+ const common=x=>({id:int(x.id,1,1e12),token:str(x.token),arch:int(x.archiveId,0,1e12),stage:int(x.stage,1,5),time:int(x.time,0,8e15),note:str(x.note)});
+ const bets=list(j.bets).map(x=>{need(['WIN','LOSS','VOID'].includes(x.outcome),'Unknown outcome.');return{...common(x),desc:str(x.description),book:str(x.bookmaker),stake:int(x.stakeCents,1,1e15),odds:int(x.odds,101,100000),out:x.outcome}});
+ const wd=list(j.withdrawals).map(x=>({...common(x),amount:int(x.amountCents,1,1e15)}));
+ for(const a of[bets,wd]){uniq(a.map(x=>x.id));uniq(a.map(x=>x.token));a.forEach(x=>need(!x.arch||resets.some(r=>r.id===x.arch&&r.stage===x.stage),'A record has no matching reset.'))}
+ for(const [stage,arch,start] of [...cfgs.map(c=>[c.n,0,c.start]),...resets.map(r=>[r.stage,r.id,r.start])]){const f=x=>x.stage===stage&&x.arch===arch;need(!replay({start},bets.filter(f),wd.filter(f)).problem,'Balances do not add up in Stage '+stage+'.')}
+ // Preview ids are shared between bets and withdrawals.
+ const shift=Math.max(0,...bets.map(b=>b.id));wd.forEach(w=>w.id+=shift);
+ return{theme:cleanTheme(j.theme),cfg:cfgs,resets,bets,wd,sel:int(j.selectedStage,1,5),threshold:int(j.threshold,1,100),next:Math.max(0,...bets.map(b=>b.id),...wd.map(w=>w.id))+1}}
+function saveFile(name,text){exported={name,text};render();try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}catch(e){}}
+function settings(){const t=db.pin?db.pin.timeout:db.timeout??30;
+ return appearanceCard()+profileCard()+accountCard()+tipSettings()+card('Security',(db.pin?'<p>PIN is on.</p>':'<p>No PIN set in this preview.</p>'+btn('Create a PIN','mkpin','p'))
+  +'<p><small>Fingerprint and screen-lock unlock work only in the Android app.</small></p><div>Lock after leaving the page</div><div class="row">'+[[0,'Immediately'],[30,'30 seconds'],[60,'1 minute'],[300,'5 minutes']].map(([v,l])=>btn(l,'to:'+v,t==v?'on':'')).join('')+'</div>'+(db.pin?btn('Change PIN','chpin','w')+btn('Lock now','lock','p w'):''))
+ +card('Export',btn('Export bet history (CSV)','exb','w')+btn('Export stage summaries (CSV)','exs','w'))
+ +card('Backup and restore',btn('Create backup file','bak','p w')+'<label>Restore from backup (.json)<input id="restore" type="file" accept=".json,application/json"></label>'+`<p class="err">${message}</p>`+'<p>To restore, choose the .json file, check the counts and confirm. Restoring replaces all current records. Your PIN does not change.</p><p class="err">Uninstalling the app or clearing its data erases all records unless you have a backup saved elsewhere. In this preview, clearing browser data does the same.</p><small>Nothing is uploaded. Exported and backup files are not encrypted.</small>')
+ +(exported?card(esc(exported.name),`<small>If no download started, copy the text below.</small><textarea id="out" readonly rows="8" style="width:100%;background:var(--surface);color:var(--fg)">${esc(exported.text)}</textarea>`+btn('Close','exclose')):'')}
+document.addEventListener('change',e=>{if(e.target.id!='restore')return;const f=e.target.files[0];if(!f)return;if(f.size>10485760)return fail('The file is too large.');
+ f.text().then(t=>{let d;try{d=readBackup(t)}catch(x){return fail('This backup cannot be restored: '+x.message)}message='';
+  ask(`The backup holds ${d.bets.length} bets, ${d.wd.length} withdrawals and ${d.resets.length} resets. Everything now in the preview will be permanently replaced.`,()=>{db={...d,...keepAccount(),pin:db.pin,timeout:db.timeout};store();message='Backup restored.';render()});e.target.value=''})});
+function securityClick(k,v){
+ if(k=='pin')submitPin();else if(k=='skip'){skipped=true;first=null;pinMsg='';render()}else if(k=='forgot'){forgot=true;pinMsg='';render()}else if(k=='back'){forgot=false;pinMsg='';render()}
+ else if(k=='wipe'){if($('wipe').value.trim()!=='ERASE ALL DATA'){pinMsg='Type the phrase exactly.';render()}else{try{localStorage.removeItem(KEY)}catch(e){}db={theme:db.theme,...keepAccount(),cfg:JSON.parse(DEFAULTS),bets:[],resets:[],wd:[],threshold:10,sel:1,next:1};forgot=locked=false;skipped=false;first=null;pinMsg='';exported=null;store();view={name:'Dashboard'};render()}}
+ else if(k=='mkpin'){skipped=false;first=null;render()}else if(k=='lock')lockNow();
+ else if(k=='chpin')ask('To change the PIN, enter your current PIN on the next screen, then choose a new one.',()=>{changing=true;lockNow()});
+ else if(k=='to'){db.timeout=+v;if(db.pin)db.pin.timeout=+v;store();render()}
+ else if(k=='exb')saveFile('09rollover_bet_history.csv',betsCsv());else if(k=='exs')saveFile('09rollover_stage_summary.csv',stagesCsv());else if(k=='bak')saveFile('09rollover_backup.json',backupText());else if(k=='exclose'){exported=null;render()}
+ else return false;return true}
+
+// ---- Account screens: a mock. No network, no email, no real account.
+const PRIVACY='Your email, name, gender and profile picture are stored online. Tips are downloaded from the server. Your betting records stay on this device and are never uploaded.';
+const blank=()=>({name:'',gender:'',email:'',pw:'',pw2:'',show:false,agree:false,digits:['','','','','','']});
+let af=blank(), scr=db.pending?'verify':'welcome', authSkip=false, authErr='', authOk='', authBusy=false;
+const needAuth=()=>!db.signedIn&&!authSkip;
+const emailOk=e=>e.length<=254&&/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(e);
+const strength=p=>{const valid=p.length>=8&&/[A-Za-z]/.test(p)&&/\d/.test(p);if(!valid)return{valid,score:p?1:0,label:p?'Too weak: use 8 or more characters with a letter and a number':''};
+ const extra=(p.length>=12)+(/[a-z]/.test(p)&&/[A-Z]/.test(p))+/[^A-Za-z0-9]/.test(p);return{valid,score:extra>1?4:extra?3:2,label:extra>1?'Strong':extra?'Good':'Acceptable'}};
+const newCode=()=>String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
+const newSalt=()=>hex(crypto.getRandomValues(new Uint8Array(16)));
+function sendCode(kind,email){db.code={kind,email,value:newCode(),expires:Date.now()+600000,resendAt:Date.now()+60000,fails:db.code?.fails||0,lockUntil:db.code?.lockUntil||0};store()}
+function to(name){scr=name;authErr=authOk='';retryAction=null;af.pw=af.pw2='';af.show=false;af.digits=['','','','','',''];render()}
+const aIn=(k,label,type,auto)=>`<label>${label}<input data-au="${k}" type="${type}" value="${esc(af[k])}" autocomplete="${auto}" autocapitalize="none" spellcheck="false" maxlength="254"></label>`;
+const pw=(k,label,auto)=>aIn(k,label,af.show?'text':'password',auto);
+const eye=()=>btn(af.show?'Hide password':'Show password','eye');
+function strengthHtml(){const s=strength(af.pw);return `<div class="meter"><i style="width:${s.score*25}%;background:var(${s.score<2?'--err':s.score<3?'--warn':'--win'})"></i></div><small>${s.label||'At least 8 characters, with a letter and a number.'}</small>`}
+function codeScreen(){const c=db.code;return `<p>Code sent to <b class="note">${esc(c.email)}</b></p><p class="demo">Demo: no email is sent. Your code is <b id="demoCode">${c.value}</b>.</p><div class="codes">${af.digits.map((d,i)=>`<input data-digit="${i}" value="${d}" inputmode="numeric" autocomplete="${i?'off':'one-time-code'}" aria-label="Digit ${i+1}">`).join('')}</div><p class="err" id="authErr" role="alert">${authErr}</p><p class="ok">${authOk}</p>${retryAction?btn('Retry','retry','w'):''}${btn(authBusy?'Please wait…':'Verify code','verify','p w',authBusy)}<div class="row">${btn('Resend code','resend')}<small id="timer"></small></div>`}
+function tick(){const c=db.code,t=$('timer');if(!c||!t)return;const left=Math.ceil((c.resendAt-Date.now())/1000),lock=Math.ceil((c.lockUntil-Date.now())/1000);
+ t.textContent=left>0?`available in ${left} s`:'';document.querySelector('[data-a=resend]').disabled=left>0||lock>0||authBusy;document.querySelector('[data-a=verify]').disabled=lock>0||authBusy;
+ if(lock>0)$('authErr').textContent=`Too many wrong codes. Try again in ${lock} seconds.`;else if($('authErr').textContent.startsWith('Too many'))$('authErr').textContent=authErr=''}
+setInterval(tick,500);
+function renderAuth(){$('left').innerHTML=$('right').innerHTML='';menuOpen=false;if((scr=='verify'||scr=='fcode')&&!db.code)scr='welcome';
+ const T={welcome:'09 Rollover Tracker',signup:'Create account',verify:'Verify email',signin:'Sign in',forgot:'Forgot password',fcode:'Enter reset code',newpw:'New password'};$('title').textContent=T[scr];
+ const err=`<p class="err" role="alert">${authErr}</p><p class="ok">${authOk}</p>`+(retryAction?btn('Retry','retry','w'):''),go1=(label,a,off)=>btn(authBusy?'Please wait…':label,a,'p w',off||authBusy);
+ let h='';
+ if(scr=='welcome')h=`<p>Your betting records stay on this device.</p>${btn('Create account','au:signup','p w')}${btn('Sign in','au:signin','w')}<p class="demo">Preview only. These account screens are a mock: nothing is sent and no real account exists. Use a made-up email and password.</p>${btn('Skip to the app (preview only)','authskip','w')}`;
+ else if(scr=='signup')h=nameField('data-au',af.name,af.nameTouched?nameError(af.name):'')+genderField('data-au',af.gender,af.genderTouched&&!af.gender)+`<p><small>${WHY}</small></p>`+aIn('email','Email','email','email')+pw('pw','Password (use a made-up one)','new-password')+`<div id="strength">${strengthHtml()}</div>`+pw('pw2','Confirm password','new-password')+eye()+`<label class="check"><input type="checkbox" data-au="agree" ${af.agree?'checked':''}><span>I understand that betting can lose all money staked, and that this app tracks results and promises nothing. My email, name, gender and any profile picture I add are stored online; betting records stay on this device.</span></label>`+err+'<p class="field" id="why">'+signupProblem(af)+'</p>'+go1('Create account','signup',!!signupProblem(af))+btn('Back','au:welcome','w');
+ else if(scr=='verify')h=codeScreen()+btn('Change email','au:signup','w');
+ else if(scr=='signin')h=aIn('email','Email','email','email')+pw('pw','Password','current-password')+eye()+err+go1('Sign in','signin')+btn('Forgot password?','au:forgot','w')+btn('Back','au:welcome','w');
+ else if(scr=='forgot')h='<p>Enter your email to receive a six-digit reset code.</p>'+aIn('email','Email','email','email')+err+go1('Send code','sendreset')+btn('Back','au:signin','w');
+ else if(scr=='fcode')h=codeScreen()+btn('Back','au:forgot','w');
+ else h=pw('pw','New password','new-password')+`<div id="strength">${strengthHtml()}</div>`+pw('pw2','Confirm new password','new-password')+eye()+err+go1('Set new password','newpw')+btn('Cancel','au:signin','w');
+ if(!canHash&&scr!='welcome')h='<p class="err">This viewer cannot run the account demo.</p>'+btn('Skip to the app (preview only)','authskip','w');
+ if(scr!='welcome'&&canHash)h+=simBox();
+ $('main').innerHTML=h;if(authBusy)document.querySelectorAll('#main button,#main input,#main select').forEach(el=>el.disabled=true);tick()}
+function bad(m){authErr=m;authOk='';render()}
+async function busyDo(f){authBusy=true;render();try{await f()}finally{authBusy=false}}
+function finishSignIn(){db.signedIn=true;store();locked=!!db.pin;skipped=false;first=null;pinMsg='';view={name:'Dashboard'};trail=[];af=blank();pf.loaded=false;scr='welcome'}
+async function authSubmit(){const email=af.email.trim().toLowerCase(),pass=af.pw;
+ if(scr=='signup'){const problem=signupProblem(af);if(problem)return bad(problem);
+  return busyDo(async()=>{const salt=newSalt();db.pending={email,salt,hash:await derive(pass,salt),name:displayName(af.name),gender:af.gender};sendCode('signup',email);scr='verify';authErr='';af.pw=af.pw2=''})}
+ if(scr=='signin'){if(!emailOk(email)||!pass)return bad('Enter your email and password.');
+  return busyDo(async()=>{const match=async a=>a&&a.email===email&&await derive(pass,a.salt)===a.hash;
+   if(await match(db.acct))finishSignIn();else if(await match(db.pending)){sendCode('signup',email);to('verify')}else{authErr='Email or password is incorrect.';af.pw=''}})}
+ if(scr=='forgot'){if(!emailOk(email))return bad('Enter a valid email address.');sendCode('reset',email);return to('fcode')}
+ if(scr=='newpw'){if(!strength(pass).valid)return bad('Use at least 8 characters, with a letter and a number.');if(pass!==af.pw2)return bad('The passwords do not match.');
+  return busyDo(async()=>{const salt=newSalt(),hash=await derive(pass,salt),e=db.resetFor;for(const a of[db.acct,db.pending])if(a&&a.email===e)Object.assign(a,{salt,hash});delete db.resetFor;store();to('signin');af.email=e;authOk='Password updated. Sign in with it.'})}}
+function verifyCode(){const c=db.code,v=af.digits.join('');if(!c||Date.now()<c.lockUntil)return;if(v.length!==6)return bad('Enter all six digits.');
+ if(Date.now()>c.expires)return bad('That code has expired. Request a new one.');
+ if(v!==c.value){c.fails++;if(c.fails>=5){c.fails=0;c.lockUntil=Date.now()+30000}store();af.digits=['','','','','',''];bad('That code is not correct.');document.querySelector('[data-digit="0"]')?.focus();return}
+ delete db.code;if(c.kind=='reset'){db.resetFor=c.email;store();return to('newpw')}
+ db.acct={...db.pending,photoStep:true};delete db.pending;finishSignIn();render()}
+// Simulated connection problems, so the error and retry states can be seen.
+const NET={offline:'No internet connection. Check your network and try again.',timeout:'The request took too long. Please try again.',rate:'Too many requests. Wait a moment, then try again.'};
+let sim='', retryAction=null;
+async function request(action){if(authBusy)return;authErr=authOk='';retryAction=null;authBusy=true;render();await new Promise(r=>setTimeout(r,350));authBusy=false;
+ if(sim){authErr=NET[sim];sim='';retryAction=action;return render()}await action();render()}
+function resend(){const c=db.code;if(c&&Date.now()>=c.resendAt&&Date.now()>=c.lockUntil){sendCode(c.kind,c.email);af.digits=['','','','','',''];authOk='A new code was sent (demo).'}}
+const simBox=()=>`<label class="demo">Preview test: make the next request fail<select data-sim><option value="">No problem</option>${Object.entries({offline:'No internet',timeout:'Timeout',rate:'Rate limit'}).map(([k,n])=>`<option value="${k}" ${sim==k?'selected':''}>${n}</option>`).join('')}</select></label>`;
+document.addEventListener('change',e=>{if(e.target.dataset?.sim!==undefined)sim=e.target.value});
+function fillDigits(start,text){const n=text.replace(/\D/g,'');if(!n){af.digits[start]='';}else{if(n.length>=6)start=0;[...n.slice(0,6-start)].forEach((d,i)=>af.digits[start+i]=d)}
+ document.querySelectorAll('[data-digit]').forEach((el,i)=>el.value=af.digits[i]);if(n)document.querySelector(`[data-digit="${Math.min(start+n.length,5)}"]`).focus()}
+document.addEventListener('input',e=>{const el=e.target,k=el.dataset.au;if(el.dataset.digit!==undefined){const i=+el.dataset.digit;let t=el.value;if(t.length==2&&af.digits[i])t=t.replace(af.digits[i],'');return fillDigits(i,t)}
+ if(!k)return;af[k]=el.type=='checkbox'?el.checked:el.value;if(k=='pw'&&$('strength'))$('strength').innerHTML=strengthHtml();if(k!='name')af.genderTouched=true;refreshSignup()});
+document.addEventListener('paste',e=>{if(e.target.dataset?.digit===undefined)return;e.preventDefault();fillDigits(+e.target.dataset.digit,e.clipboardData.getData('text'))});
+document.addEventListener('keydown',e=>{const d=e.target.dataset?.digit;if(d!==undefined){if(e.key=='Backspace'&&!e.target.value&&+d){e.preventDefault();af.digits[d-1]='';const p=document.querySelector(`[data-digit="${d-1}"]`);p.value='';p.focus()}if(e.key=='Enter'&&Date.now()>=db.code.lockUntil)request(verifyCode)}else if(e.key=='Enter'&&e.target.dataset?.au&&!['checkbox','radio'].includes(e.target.type)){const order=['name','email','pw','pw2'],i=order.indexOf(e.target.dataset.au);
+ if(scr=='signup'&&i<3){e.preventDefault();document.querySelector(`[data-au="${order[i+1]}"]`).focus()}else request(authSubmit)}else if(e.key=='Enter'&&e.target.dataset?.pf=='name')saveProfile()});
+function accountCard(){return card('Account',(db.signedIn?line('Signed in as',`<span class="note">${esc(db.acct.email)}</span>`):'<p>Not signed in (skipped in preview).</p>')+`<p>${PRIVACY}</p><small>Preview note: nothing is sent from this page.</small>`
+ +(db.signedIn?btn('Sign out','signout','w')+btn('Simulate expired session (preview)','expire','w')+btn('Delete account','delacct','w danger'):btn('Go to account screens','toauth','w')))}
+function deleteScreen(){return card('Delete account',`<p>This removes the account for <b class="note">${esc(db.acct?.email||'')}</b>. You choose what happens to the records on this device.</p><p><b>Keep records:</b> bets, withdrawals, stages and your PIN stay here.</p><p class="err"><b>Erase records:</b> every bet, withdrawal, stage setting and the PIN are permanently deleted. Create a backup first if you may want them.</p>`+btn('Delete account, keep records','delkeep','w')+btn('Delete account and erase records','delerase','w danger')+btn('Cancel','nav:Settings','w'))}
+function leaveAccount(){db.signedIn=false;authSkip=false;af=blank();scr='welcome';view={name:'Dashboard'};trail=[];authErr=authOk=''}
+function authClick(k,v){
+ if(k=='au')to(v);else if(k=='authskip'){authSkip=true;render()}else if(k=='toauth'){leaveAccount();render()}
+ else if(k=='eye'){af.show=!af.show;render()}else if(['signup','signin','sendreset','newpw'].includes(k))request(authSubmit);else if(k=='verify')request(verifyCode);
+ else if(k=='resend')request(resend);else if(k=='retry')request(retryAction);
+ else if(k=='expire')ask('Show what happens when the sign-in session expires?',()=>{leaveAccount();scr='signin';authOk='Your session has expired. Please sign in again.';store();render()});
+ else if(k=='signout')ask('Sign out? Your records stay on this device. You will need your email and password to sign in again.',()=>{leaveAccount();store();render()});
+ else if(k=='delacct'){trail.push({name:'Settings'});go({name:'Delete account'})}
+ else if(k=='delkeep')ask('Delete the account and keep the records on this device?',()=>{delete db.acct;leaveAccount();store();render()});
+ else if(k=='delerase')ask('This permanently deletes the account and every record on this device.',()=>{db={theme:db.theme,tips:db.tips,tipDays:db.tipDays,adult:db.adult,adminPreview:db.adminPreview,ownerCheck:db.ownerCheck,cfg:JSON.parse(DEFAULTS),bets:[],resets:[],wd:[],threshold:10,sel:1,next:1};leaveAccount();locked=false;skipped=false;exported=null;store();render()},'ERASE RECORDS');
+ else return false;return true}
+
+function appearanceCard(){const t=db.theme;
+ const cards=Object.entries(THEMES).map(([id,[name]])=>{const c=colours(id),on=id==currentTheme().id;
+  return `<button class="theme" data-a="theme:${id}" aria-pressed="${on}" aria-label="${name} theme"><span class="mock" style="background:${c.bg}" aria-hidden="true"><span style="background:${c.card};border:1px solid ${c.line}"><i style="width:75%;background:${c.fg}"></i><i style="width:50%;background:${c.acc}"></i><em style="background:${c.win}"></em><em style="background:${c.err}"></em><em style="background:${c.void}"></em></span></span>${name}<span class="tick" aria-hidden="true" ${on?'':'hidden'}>✓</span></button>`}).join('');
+ const sw=(k,label)=>`<label class="switch"><input type="checkbox" data-theme-sw="${k}" ${t[k]?'checked':''}><span>${label}</span></label>`;
+ const opts=(n,step,sel)=>Array.from({length:n},(_,i)=>`<option value="${i}" ${i==sel?'selected':''}>${String(i).padStart(2,'0')}</option>`).join('');
+ const rows=t.slots.map((x,i)=>`<div class="slot"><select data-slot="${i}:h" aria-label="Slot ${i+1} hour">${opts(24,1,Math.floor(x.at/60))}</select><select data-slot="${i}:m" aria-label="Slot ${i+1} minute">${opts(60,1,x.at%60)}</select><select data-slot="${i}:id" aria-label="Slot ${i+1} theme">${Object.entries(THEMES).map(([id,[n]])=>`<option value="${id}" ${id==x.id?'selected':''}>${n}</option>`).join('')}</select><button data-a="slotdel:${i}" aria-label="Remove slot ${i+1}">✕</button></div>`).join('');
+ return card('Appearance',`<div class="themes">${cards}</div>`+sw('follow','Follow system light or dark')+sw('schedule','Change theme automatically by time of day')
+  +(t.schedule?`<p><small>Start times use the 24-hour clock.</small></p>${rows||'<p class="warn">No time slots: your chosen theme is used.</p>'}<p class="err" role="alert">${themeMsg}</p>`+btn('Add time slot','slotadd','w',t.slots.length>=MAXSLOTS)+btn('Day / Night','daynight','w'):'')
+  +`<p id="nowUsing" aria-live="polite">${nowText()}</p>`+(t.follow&&t.schedule&&t.slots.length?'<small>The schedule takes priority over the system setting.</small>':''))}
+function saveTheme(){db.theme=cleanTheme(db.theme);store();render();applyTheme()}
+function themeClick(k,v){const t=db.theme;
+ if(k=='theme'){const pick=()=>{t.id=v;t.follow=false;t.schedule=false;previewTheme=null;themeMsg='';saveTheme()};
+  if(t.schedule&&t.slots.length){previewTheme=v;applyTheme();ask(`Previewing ${THEMES[v][0]}. A time schedule is on.`,pick,null,{yes:'Use only this theme',no:'Keep the schedule'});$('dlg').addEventListener('close',()=>{previewTheme=null;applyTheme()},{once:true})}else pick()}
+ else if(k=='slotadd'){if(t.slots.length<MAXSLOTS){const at=[360,720,1080,1320,0,60,120].find(m=>!t.slots.some(x=>x.at==m));t.slots.push({at,id:t.id});themeMsg='';saveTheme()}}
+ else if(k=='slotdel'){t.slots.splice(+v,1);themeMsg='';saveTheme()}
+ else if(k=='daynight'){const fill=()=>{t.slots=DAYNIGHT.map(x=>({...x}));themeMsg='';saveTheme()};t.slots.length?ask('Replace your time slots with the Day / Night schedule?',fill):fill()}
+ else return false;return true}
+document.addEventListener('change',e=>{const d=e.target.dataset||{},t=db.theme;
+ if(d.themeSw){t[d.themeSw]=e.target.checked;themeMsg='';saveTheme()}
+ else if(d.slot){const[i,part]=d.slot.split(':'),x=t.slots[i];themeMsg='';
+  if(part=='id')x.id=e.target.value;else{const at=part=='h'?+e.target.value*60+x.at%60:x.at-x.at%60+ +e.target.value;
+   if(t.slots.some((y,j)=>j!=i&&y.at==at))themeMsg=`Another slot already starts at ${hhmm(at)}. Choose a different time.`;else x.at=at}saveTheme()}});
+// ---- Rollover Tips: a mock. Tips are kept in this browser only and are never part of a backup.
+const DISCLAIMER='Tips are opinions for information only and are not guaranteed. Betting involves a risk of losing money, and a losing 1.20 bet can cost your entire stake. Only bet what you can afford to lose. 18+ only.';
+const BANNED=/guaranteed|sure[\s-]*win|fixed[\s-]*match|risk[\s-]*free/i;
+const STATUSES=['PENDING','WON','LOST','VOID','POSTPONED'];
+const tf={stage:db.sel||1,date:null,offline:false,loading:false,expired:false,draft:null,error:'',bulk:'',preview:null,saving:false,fail:'',retry:null,copyDate:null};
+const today=()=>local(Date.now()).slice(0,10);
+const addDays=(d,n)=>{const x=new Date(d+'T12:00');x.setDate(x.getDate()+n);return local(x.getTime()).slice(0,10)};
+const byKickoff=(a,b)=>(a.bet||99)-(b.bet||99)||a.kickoff-b.kickoff||a.id-b.id;
+const CHECKFAIL={offline:'you are offline',expired:'your session has expired. Sign in again'};
+// 'owner', 'user', or 'unknown' when the check itself failed.
+const ownerState=(isAdmin,failure)=>failure?'unknown':isAdmin?'owner':'user';
+const owner=()=>ownerState(db.adminPreview,db.ownerCheck);
+const checkMessage=()=>`<div class="card" role="alert"><p class="warn">Could not check owner access: ${CHECKFAIL[db.ownerCheck]}.</p>${btn('Retry','ownerretry','w')}</div>`;
+const tipsFor=(stage,date,all)=>db.tips.filter(t=>t.stage==stage&&t.date==date&&(all||t.published)).sort(byKickoff);
+// Exact decimal product of odds held in hundredths.
+function combined(list){let p=1n;for(const o of list)p*=BigInt(o);const scale=10n**BigInt(2*list.length),whole=p/scale,frac=String(p%scale).padStart(2*list.length,'0').replace(/0+$/,'').padEnd(2,'0');return whole+'.'+frac}
+function tipStats(list){const n=s=>list.filter(t=>t.status==s).length,w=n('WON'),l=n('LOST');return{total:list.length,w,l,v:n('VOID'),rate:w+l?(w*100/(w+l)).toFixed(1)+'%':'No settled results'}}
+const tipToDraft=t=>({id:0,stage:t.stage,when:local(Date.now()),desc:`${t.home} vs ${t.away} - ${t.market}`,book:'',stake:'',odds:odds(t.odds),out:'',note:''});
+function dateStrip(stage){const now=today(),set=new Set(db.tips.filter(t=>t.stage==stage&&t.published).map(t=>t.date));for(let i=0;i<7;i++)set.add(addDays(now,-i));return[...set].sort()}
+const badge=(s,cls)=>`<span class="badge ${cls||'s'+s}">${s}</span>`;
+const tipChips=()=>'<div class="row">'+[1,2,3,4,5].map(i=>btn('Stage '+i,'tipstage:'+i,tf.stage==i?'on':'')).join('')+'</div>';
+const dayName=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const when=t=>new Date(t).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const matchHtml=t=>`<small class="note">${esc(t.league)} · ${when(t.kickoff)}</small><h2 class="note">${esc(t.home)} vs ${esc(t.away)}</h2>${line('Market',esc(t.market))}${line('Odds',odds(t.odds))}${t.conf?line('Confidence',t.conf):''}${t.score?line('Score',esc(t.score)):''}`;
+function tipsScreen(){
+ if(!db.adult)return card('Age confirmation','<p>Rollover Tips contains betting information. You must be 18 or older to open it.</p>'+`<p class="warn">${DISCLAIMER}</p>`+btn('I confirm I am 18 or older','adult','p w')+btn('Go back','nav:Dashboard','w'));
+ const dates=dateStrip(tf.stage);if(!dates.includes(tf.date))tf.date=today();
+ const list=tipsFor(tf.stage,tf.date),s=tipStats(db.tips.filter(t=>t.published&&t.stage==tf.stage)),head=db.tipDays[tf.stage+'|'+tf.date];
+ let h=`<p class="warn disclaimer">${DISCLAIMER}</p>`+(owner()=='unknown'?checkMessage():'')+tipChips()+'<div class="strip">'+dates.map(d=>`<button class="${d==tf.date?'on':''} ${d==today()?'today':''}" data-a="tipdate:${d}">${d==today()?'Today':dayName(d)}</button>`).join('')+'</div>'+btn(tf.loading?'Refreshing…':'Refresh','tiprefresh','w',tf.loading);
+ if(tf.offline)h+='<p class="warn" role="status">You are offline. Showing tips last updated '+when(db.tipsSyncedAt||(db.tipsSyncedAt=Date.now()))+'.</p>';
+ if(tf.loading)h+='<div class="card skel" aria-label="Loading tips"><i></i><i></i><i></i></div>'.repeat(2);
+ else if(!list.length)h+=card(head?esc(head):'No tips','<p>No tips published for this date yet.</p>');
+ else h+=(head?`<h2 class="note">${esc(head)}</h2>`:'')+list.map((t,i)=>`<div class="card tip"><div class="l"><span>Bet ${t.bet||i+1}</span>${badge(t.status)}</div>${matchHtml(t)}${t.note?`<details><summary>Analysis</summary><p class="note">${esc(t.note)}</p></details>`:''}${btn('Add to my tracker','tipadd:'+t.id,'p w')}<small class="foot">${DISCLAIMER}</small></div>`).join('')
+  +card('Day combined odds',`<p class="big">${combined(list.map(t=>t.odds))}</p><small>${list.map(t=>odds(t.odds)).join(' x ')} = ${combined(list.map(t=>t.odds))}</small>`);
+ h+=card(`Tip record, Stage ${tf.stage}`,line('Total tips',s.total)+line('Wins',s.w)+line('Losses',s.l)+line('Voids',s.v)+line('Win rate (voids excluded)',s.rate)+'<p><small>Odds of 1.20 need more than 83.33% wins to break even. Past results do not predict future results.</small></p>');
+ if(owner()=='owner')h+='<button class="fab" data-a="tipfab" aria-label="Add tip">+</button>';
+ return h+`<label class="demo switch"><input type="checkbox" data-tipflag="offline" ${tf.offline?'checked':''}><span>Preview test: simulate offline</span></label>`}
+const MARKETS=['Over 0.5 goals','Home or Draw','Double Chance 1X','Double Chance X2','Under 4.5 goals'];
+const betMax=stage=>Math.max(2,cfg(stage).perDay);
+function nextBet(stage,date){const used=tipsFor(stage,date,true).map(t=>t.bet);for(let i=1;i<=betMax(stage);i++)if(!used.includes(i))return i;return betMax(stage)}
+const sameMatch=(t,id)=>tipsFor(t.stage,t.date,true).some(x=>x.id!=id&&x.home.toLowerCase()==t.home.toLowerCase()&&x.away.toLowerCase()==t.away.toLowerCase());
+const failBox=()=>tf.error?`<div role="alert"><p class="err">${esc(tf.error)}</p>${tf.retry?btn('Retry','tipretry','w'):''}</div>`:'';
+function adminScreen(){const state=owner();if(state=='unknown')return checkMessage();if(state=='user')return card('Owner access','<p>This account is not an owner.</p>');
+ if(!db.adult)return card('Age confirmation','<p>You must be 18 or older to manage tips.</p>'+btn('I confirm I am 18 or older','adult','p w'));
+ if(!tf.date)tf.date=today();const d=tf.draft,remind='<p class="warn disclaimer">Tips are opinions, not guarantees.</p>';
+ const sim=`<label class="demo">Preview test: make saving fail<select data-tipfail>${[['','No problem'],['offline','No internet'],['expired','Expired session']].map(([k,n])=>`<option value="${k}" ${tf.fail==k?'selected':''}>${n}</option>`).join('')}</select></label>`;
+ if(d){const f=(k,label,type='text',max=100)=>`<label>${label}<input data-tip="${k}" type="${type}" value="${esc(d[k])}" maxlength="${max}" autocomplete="off"></label>`;
+  const select=(k,label,list)=>`<label>${label}<select data-tip="${k}">${list.map(([v,n])=>`<option value="${v}" ${d[k]==v?'selected':''}>${n}</option>`).join('')}</select></label>`;
+  return remind+card(d.id?'Edit tip':'Add tip',`<small>Stage ${d.stage}, tip date ${d.date}</small>`+f('league','League')+f('home','Home team')+f('away','Away team')+f('kickoff','Kickoff date and time (your local time)','datetime-local')+f('market','Market')+'<div class="row">'+MARKETS.map((m,i)=>btn(m,'market:'+i,d.market==m?'on':'')).join('')+'</div>'+f('odds','Odds')
+   +select('bet','Bet number for the day',Array.from({length:Math.max(betMax(d.stage),d.bet)},(_,i)=>[i+1,'Bet '+(i+1)]))+select('conf','Confidence label',[['Standard','Standard'],['Strong','Strong']])
+   +`<label>Analysis note (optional)<textarea data-tip="note" maxlength="500" rows="3">${esc(d.note)}</textarea></label><label class="switch"><input type="checkbox" data-tip="published" ${d.published?'checked':''}><span>Published</span></label>`+failBox()
+   +btn('Save as draft','tipsave:draft','w')+btn(tf.saving?'Saving…':'Publish','tipsave:publish','p w')+btn('Save and add another','tipsave:another','w')
+   +(d.id?`<label>Copy to date<input type="date" data-copy value="${tf.copyDate||addDays(d.date,1)}"></label>`+btn('Duplicate to another day','tipcopy','w'):'')+btn('Cancel','tipcancel','w'))+sim}
+ const list=tipsFor(tf.stage,tf.date,true),drafts=list.filter(t=>!t.published).length;
+ let h=remind+tipChips()+`<label>Tip date<input type="date" data-tipdate value="${tf.date}"></label>`+`<label>Day heading (optional)<input data-tipnote maxlength="200" value="${esc(db.tipDays[tf.stage+'|'+tf.date]||'')}"></label>`+btn('Save heading','tiphead','w')+btn('Add tip','tipnew','p w')+failBox()
+  +card('Day combined odds',list.length?`<p class="big">${combined(list.map(t=>t.odds))}</p><small>${list.map(t=>odds(t.odds)).join(' x ')} (all tips for this day, including drafts)</small>`:'<p>No tips yet.</p>')
+  +btn(`Publish all drafts for this day (${drafts})`,'tipall','w',!drafts);
+ h+=list.length?list.map(t=>`<div class="card tip"><div class="l"><span>Bet ${t.bet||'-'}</span><span class="row">${badge(t.published?'Published':'Draft',t.published?'sWON':'sPENDING')}${badge(t.status)}</span></div>${matchHtml(t)}<label>Result score (optional)<input data-score="${t.id}" maxlength="30" value="${esc(t.score)}"></label><div class="row">${STATUSES.map(s=>btn(s,`tipst:${t.id}.${s}`,t.status==s?'on':'')).join('')}</div><div class="row">${btn(t.published?'Unpublish':'Publish tip','tippub:'+t.id,'p')}${btn('Edit','tipedit:'+t.id)}${btn('Delete','tipdel:'+t.id,'danger')}</div></div>`).join(''):card('No tips','<p>Nothing saved for this stage and date.</p>'+btn('Add two sample tips (made-up teams)','tipsample','w'));
+ const p=tf.preview,bad=!p||!p.length||p.some(r=>r.error);
+ h+=card('Bulk add',`<small>One match per line, for the stage and date above:<br>league | home | away | HH:mm | market | odds</small><label>Matches<textarea data-bulk rows="4">${esc(tf.bulk)}</textarea></label>`+btn('Preview','bulkpreview','w')
+  +(p&&p.length?'<div class="scroll"><table><thead><tr>'+['Line','Match','Time','Market','Odds'].map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>'+p.map(r=>r.error?`<tr class="bad"><td>${r.n}</td><td colspan="4">${esc(r.error)}</td></tr>`:`<tr><td>${r.n}</td><td>${esc(r.tip.home)} vs ${esc(r.tip.away)}<br><small>${esc(r.tip.league)}</small>${r.warn?'<br><small class="warn">Duplicate match</small>':''}</td><td>${local(r.tip.kickoff).slice(11)}</td><td>${esc(r.tip.market)}</td><td>${odds(r.tip.odds)}</td></tr>`).join('')+'</tbody></table></div>'+btn('Save all as drafts','bulksave:draft','w',bad)+btn('Publish all','bulksave:publish','p w',bad):''));
+ return h+sim}
+const FARPAST=2*86400000;
+// Returns {tip} or {error}.
+function checkTip(d){const text=k=>String(d[k]??'').trim(),t={stage:d.stage,date:d.date,league:text('league'),home:text('home'),away:text('away'),market:text('market'),note:text('note'),conf:d.conf||'Standard',bet:Number(d.bet)||1,published:!!d.published};
+ for(const[k,label]of[['league','League'],['home','Home team'],['away','Away team'],['market','Market']]){if(!t[k])return{error:label+' is required.'};if(t[k].length>100)return{error:label+' is too long.'}}
+ if(t.note.length>500)return{error:'The analysis note is too long.'};
+ for(const[k,label]of[['note','analysis note'],['league','league'],['home','home team'],['away','away team'],['market','market']]){const m=t[k].match(BANNED);if(m)return{error:`Remove "${m[0]}" from the ${label}.`}}
+ if(!Number.isInteger(t.bet)||t.bet<1||t.bet>20)return{error:'Choose a bet number.'};
+ t.odds=parseOdds(text('odds'));if(t.odds==null)return{error:'Odds must be above 1.00 and at most 1000.'};
+ t.kickoff=new Date(d.kickoff).getTime();if(!Number.isFinite(t.kickoff))return{error:'Enter the kickoff date and time.'};
+ const day=local(t.kickoff).slice(0,10);if(day<addDays(t.date,-1)||day>addDays(t.date,1))return{error:'Kickoff must be within one day of the tip date.'};
+ if(t.kickoff!==d.savedKickoff&&t.kickoff<Date.now()-FARPAST)return{error:'Kickoff is too far in the past (more than 2 days).'};
+ return{tip:t}}
+function parseBulk(text){const used=tipsFor(tf.stage,tf.date,true).map(t=>t.bet),seen=new Set;let bet=0;
+ return text.split('\n').map((l,i)=>({l:l.trim(),n:i+1})).filter(x=>x.l).map(({l,n})=>{const p=l.split('|').map(x=>x.trim());
+ if(p.length!=6)return{n,error:'Expected 6 parts separated by |.'};const[league,home,away,time,market,o]=p;
+ if(!/^([01]?\d|2[0-3]):[0-5]\d$/.test(time))return{n,error:'Time must be HH:mm (24-hour).'};
+ do bet++;while(used.includes(bet));
+ const r=checkTip({stage:tf.stage,date:tf.date,league,home,away,market,odds:o,kickoff:`${tf.date}T${time.padStart(5,'0')}`,bet:Math.min(bet,20),published:false});
+ if(r.error)return{n,...r};const key=(home+'|'+away).toLowerCase(),warn=seen.has(key)||sameMatch(r.tip,0);seen.add(key);return{n,warn,...r}})}
+const nextTip=()=>Math.max(0,...db.tips.map(t=>t.id))+1;
+const addTip=t=>db.tips.push({status:'PENDING',score:'',...t,id:nextTip()});
+function snack(text){const el=$('snack');el.textContent=text;el.hidden=false;clearTimeout(snack.t);snack.t=setTimeout(()=>el.hidden=true,3000)}
+// Every owner write goes through here: one at a time, with an error and retry when it fails.
+function write(f,done){if(owner()!='owner'||tf.saving)return;tf.saving=true;tf.error='';tf.retry=null;render();
+ setTimeout(()=>{tf.saving=false;
+  if(tf.fail){tf.error=tf.fail=='offline'?'No internet connection. Nothing was saved.':'Your owner session has expired. Sign in again. Nothing was saved.';tf.retry=()=>write(f,done);tf.fail=''}
+  else if(owner()=='owner'){f();store();snack(done)}render();if(tf.error)document.querySelector('[data-a=tipretry]')?.scrollIntoView({block:'center'})},400)}
+const blankTip=()=>({id:0,stage:tf.stage,date:tf.date,league:'',home:'',away:'',kickoff:tf.date+'T15:00',market:'',odds:'1.20',bet:nextBet(tf.stage,tf.date),note:'',conf:'Standard',published:false});
+function openTip(d){tf.draft=d;tf.error='';tf.retry=null;tf.copyDate=null;render();scrollTo(0,0)}
+// Warn about a repeated match but let the owner continue.
+const unlessDuplicate=(t,id,then)=>sameMatch(t,id)?ask(`${t.home} vs ${t.away} is already listed for this day and stage. Save it anyway?`,then):then();
+function tipsClick(k,v){const find=id=>db.tips.find(t=>t.id==+id),said=x=>{const m=x.match(BANNED);if(m){tf.error=`Remove "${m[0]}" from the text.`;tf.retry=null;render()}return m};
+ if(tf.saving&&/^(tip|bulk|market)/.test(k))return true;
+ if(k=='adult'){db.adult=true;store();render()}
+ else if(k=='ownerretry'){delete db.ownerCheck;store();render();snack('Owner access checked')}
+ else if(k=='tipstage'){tf.stage=+v;tf.preview=null;tf.error='';render()}
+ else if(k=='tipdate'){tf.date=v;render()}
+ else if(k=='tiprefresh'){tf.loading=true;render();setTimeout(()=>{tf.loading=false;if(!tf.offline){db.tipsSyncedAt=Date.now();store()}if(view.name=='Rollover Tips')render()},700)}
+ else if(k=='tipadd'){const t=find(v);if(t&&t.published&&db.adult)form(tipToDraft(t))}
+ else if(k=='tipfab'){tf.draft=blankTip();tf.error='';tf.retry=null;trail.push({...view});go({name:'Owner: Add Daily Tips'})}
+ else if(k=='tipnew')openTip(blankTip());
+ else if(k=='tipcancel'){tf.draft=null;tf.error='';tf.retry=null;render()}
+ else if(k=='market'){tf.draft.market=MARKETS[+v];render()}
+ else if(k=='tipsave'){const d=tf.draft,published=v=='publish'||v=='another'&&!!d.published,r=checkTip({...d,published});if(r.error){tf.error=r.error;tf.retry=null;render();return true}
+  unlessDuplicate(r.tip,d.id,()=>write(()=>{const old=find(d.id);old?Object.assign(old,r.tip):addTip(r.tip);tf.date=r.tip.date;tf.draft=null;if(v=='another'){tf.draft={...blankTip(),league:r.tip.league};scrollTo(0,0)}},published?'Tip published':'Draft saved'))}
+ else if(k=='tipcopy'){const d=tf.draft,to=document.querySelector('[data-copy]').value;if(!to||to==d.date){tf.error='Choose a different date for the copy.';render();return true}
+  const time=String(d.kickoff).slice(10),r=checkTip({...d,date:to,kickoff:to+time,bet:Number(d.bet),savedKickoff:undefined,published:false});if(r.error){tf.error=r.error;render();return true}
+  unlessDuplicate(r.tip,0,()=>write(()=>{addTip(r.tip);tf.date=to;tf.draft=null},`Draft copied to ${dayName(to)}`))}
+ else if(k=='tipedit'){const t=find(v);openTip({...t,kickoff:local(t.kickoff),savedKickoff:t.kickoff,odds:odds(t.odds),bet:t.bet||1})}
+ else if(k=='tipdel'){const t=find(v);ask(`Delete the tip ${t.home} vs ${t.away}? This cannot be undone.`,()=>write(()=>db.tips=db.tips.filter(x=>x.id!=t.id),'Tip deleted'))}
+ else if(k=='tippub'){const t=find(v),to=!t.published;write(()=>{t.published=to},to?'Tip published':'Tip unpublished')}
+ else if(k=='tipall'){const ids=tipsFor(tf.stage,tf.date,true).filter(t=>!t.published).map(t=>t.id);if(ids.length)ask(`Publish ${ids.length} draft(s) for Stage ${tf.stage}, ${dayName(tf.date)}?`,()=>write(()=>ids.forEach(id=>{const t=find(id);if(t)t.published=true}),'Drafts published'))}
+ else if(k=='tipst'){const[id,s]=v.split('.'),score=document.querySelector(`[data-score="${id}"]`).value.trim();if(!said(score))write(()=>Object.assign(find(id),{status:s,score}),'Result saved: '+s)}
+ else if(k=='tiphead'){const x=document.querySelector('[data-tipnote]').value.trim(),key=tf.stage+'|'+tf.date;if(!said(x))write(()=>{x?db.tipDays[key]=x:delete db.tipDays[key]},'Heading saved')}
+ else if(k=='tipretry'){const f=tf.retry;tf.retry=null;f&&f()}
+ else if(k=='tipsample')write(()=>[['Example City','Sample United','15:00','Over 0.5 goals'],['Demo Rovers','Placeholder FC','18:00','Home or Draw']].forEach(([home,away,time,market],i)=>addTip({stage:tf.stage,date:tf.date,league:'Sample League',home,away,market,odds:120,bet:i+1,kickoff:new Date(`${tf.date}T${time}`).getTime(),note:'Sample text for the preview. Not a real match or prediction.',conf:'Standard',published:true})),'Sample tips published');
+ else if(k=='bulkpreview'){tf.preview=parseBulk(tf.bulk);tf.error=tf.preview.length?'':'Paste at least one line.';tf.retry=null;render()}
+ else if(k=='bulksave'){const p=tf.preview;if(p?.length&&p.every(r=>r.tip)){const published=v=='publish',go_=()=>write(()=>{p.forEach(r=>addTip({...r.tip,published}));tf.preview=null;tf.bulk=''},published?`${p.length} tips published`:`${p.length} drafts saved`);
+   p.some(r=>r.warn)?ask('Some matches are duplicates for this day and stage. Save them anyway?',go_):published?ask(`Publish ${p.length} tips now?`,go_):go_()}}
+ else return false;return true}
+document.addEventListener('input',e=>{const el=e.target,d=el.dataset||{};if(d.tip&&tf.draft)tf.draft[d.tip]=el.type=='checkbox'?el.checked:el.value;else if(d.copy!==undefined)tf.copyDate=el.value;else if(d.bulk!==undefined){tf.bulk=el.value;if(tf.preview){tf.preview=null;document.querySelectorAll('[data-a^=bulksave]').forEach(b=>b.disabled=true)}}});
+document.addEventListener('change',e=>{const el=e.target,d=el.dataset||{};
+ if(d.tipdate!==undefined&&el.value){tf.date=el.value;tf.preview=null;tf.error='';render()}
+ else if(d.tipflag){tf[d.tipflag]=el.checked;render()}
+ else if(d.tipfail!==undefined)tf.fail=el.value;
+ else if(d.ownercheck!==undefined){el.value?db.ownerCheck=el.value:delete db.ownerCheck;store();render()}
+ else if(d.adminsw!==undefined){db.adminPreview=el.checked;tf.draft=null;store();render()}});
+function tipSettings(){return card('Rollover Tips','<label class="switch"><input type="checkbox" disabled><span>Remind me when new tips are published (off)</span></label><small>Not available in this preview. In the Android app this would check for new tips every few hours and show a notification on this phone.</small>'
+ +`<label class="switch"><input type="checkbox" data-adminsw ${db.adminPreview?'checked':''}><span>Preview only: this account is an owner</span></label><small>Adds "Owner: Add Daily Tips" to the menu. The real app would decide this from the admins table.</small>`
+ +`<label class="demo">Preview test: owner check<select data-ownercheck>${[['','Works'],['offline','Fails: offline'],['expired','Fails: session expired']].map(([k,n])=>`<option value="${k}" ${(db.ownerCheck||'')==k?'selected':''}>${n}</option>`).join('')}</select></label>`)
+ +card('Owner mode',{owner:'<p>'+badge('Owner mode: ON','sWON')+'</p><p>This account can add and publish tips.</p>'+btn('Add daily tips','nav:Owner: Add Daily Tips','p w'),user:'<p>'+badge('Owner mode: OFF','sPENDING')+'</p><p>This account can only read tips.</p>',unknown:'<p>'+badge('Owner mode: unknown','sPOSTPONED')+'</p>'}[owner()]+(owner()=='unknown'?checkMessage():''))
+ +card('Gambling help','<p>If betting is causing you harm, stop and seek support.</p><p class="warn">TODO (owner): add the gambling help service for your country here.</p>')}
+// ---- Profile: name and gender. A mock, kept with the preview account and never put in a backup.
+const WHY='Your name personalises the app. Your betting records stay on this device.';
+const GENDERS={male:['Male','<circle cx="10" cy="14" r="6"/><path d="M14.5 9.5L20 4m-5 0h5v5"/>'],female:['Female','<circle cx="12" cy="9" r="6"/><path d="M12 15v7M8.5 19h7"/>']};
+const cleanName=raw=>String(raw??'').normalize('NFC').replace(/[‘’]/g,"'").replace(/\s+/g,' ').trim();
+function nameError(raw){const n=cleanName(raw),size=[...n].length;
+ if(!n)return 'Enter your full name.';if(size<2)return 'The name needs at least 2 characters.';if(size>60)return 'The name can be at most 60 characters.';
+ if(!/^\p{L}(?:\p{L}|[̀-ͯ]|[ '-](?=\p{L}))*'?$/u.test(n)||/[̀-ͯ]{4}/.test(n.normalize('NFD')))return 'Use letters, spaces, hyphens and apostrophes only.';return ''}
+// Capitalises the first letter of each part, and the letter after a prefix such as O'.
+const displayName=raw=>cleanName(raw).replace(/(?<=^|[ -]|(?:^|[ -])\p{L}')\p{L}/gu,c=>c.toUpperCase());
+function initials(name){const p=cleanName(name).split(' ').filter(Boolean);return p.length?[p[0],...(p.length>1?[p.at(-1)]:[])].map(x=>[...x][0].toUpperCase()).join(''):''}
+const validProfile=a=>!!a&&!nameError(a.name)&&Object.hasOwn(GENDERS,a.gender);
+const needsProfile=(signedIn,account)=>!!signedIn&&!!account&&!validProfile(account);
+const me=()=>db.signedIn&&validProfile(db.acct)?db.acct:null;
+const nameField=(attr,value,shown)=>`<label>Full name<span class="iconfield">${svg(ICONS.person)}<input ${attr}="name" value="${esc(value)}" autocomplete="name" autocapitalize="words" enterkeyhint="next" spellcheck="false" maxlength="80" aria-describedby="nameErr"></span></label><p class="err field" id="nameErr" role="alert">${shown}</p>`;
+const genderField=(attr,value,warn)=>`<fieldset><legend>Gender</legend><div class="genders">${Object.entries(GENDERS).map(([v,[label,icon]])=>`<label class="gender"><input type="radio" name="${attr}" ${attr}="gender" value="${v}" ${value==v?'checked':''}>${svg(icon)}<span>${label}</span></label>`).join('')}</div></fieldset><p class="field ${warn?'err':''}" id="genderErr">${value?'':'Choose Male or Female.'}</p>`;
+function signupProblem(f){return nameError(f.name)||(!Object.hasOwn(GENDERS,f.gender)?'Choose Male or Female.':!emailOk(f.email.trim())?'Enter a valid email address.':!strength(f.pw).valid?'Use at least 8 characters, with a letter and a number.':f.pw!==f.pw2?'The passwords do not match.':!f.agree?'Accept the risk and privacy notice to continue.':'')}
+// Updates the messages and button without redrawing, so typing and focus are not disturbed.
+function refreshSignup(){const why=$('why');if(!why)return;const p=signupProblem(af);why.textContent=p;document.querySelector('[data-a=signup]').disabled=!!p||authBusy;
+ $('nameErr').textContent=af.nameTouched?nameError(af.name):'';$('genderErr').textContent=af.gender?'':'Choose Male or Female.';$('genderErr').classList.toggle('err',!af.gender&&!!af.genderTouched)}
+// Complete-profile and Edit-profile share one form.
+const pf={name:'',gender:'',loaded:false,touched:false,saving:false,error:'',ok:'',fail:''};
+function loadProfile(){Object.assign(pf,{name:db.acct?.name||'',gender:db.acct?.gender||'',loaded:true,touched:false,error:'',ok:''})}
+function profileForm(label){return nameField('data-pf',pf.name,pf.touched?nameError(pf.name):'')+genderField('data-pf',pf.gender,pf.touched&&!pf.gender)+`<p><small>${WHY}</small></p><p class="err" role="alert">${pf.error}</p><p class="ok" role="status">${pf.ok}</p>`
+ +btn(pf.saving?'Saving…':pf.error?'Try again':label,'pfsave','p w',pf.saving||!!nameError(pf.name)||!pf.gender)}
+const pfFail=()=>`<label class="demo">Preview test: make saving fail<select data-pffail>${[['','No problem'],['offline','No internet'],['expired','Expired session']].map(([k,n])=>`<option value="${k}" ${pf.fail==k?'selected':''}>${n}</option>`).join('')}</select></label>`;
+function lockFields(){if(pf.saving)document.querySelectorAll('#main input,#main select').forEach(el=>el.disabled=true)}
+function renderProfileGate(){$('left').innerHTML=$('right').innerHTML='';menuOpen=false;if(!pf.loaded)loadProfile();$('title').textContent='Complete your profile';
+ $('main').innerHTML='<p>Add your name and gender once to continue.</p>'+profileForm('Continue')+pfFail();lockFields()}
+function saveProfile(){if(pf.saving||!db.signedIn||!db.acct||nameError(pf.name)||!Object.hasOwn(GENDERS,pf.gender))return;
+ const account=db.acct,first=needsProfile(true,account),next={name:displayName(pf.name),gender:pf.gender};pf.saving=true;pf.error=pf.ok='';render();
+ setTimeout(()=>{pf.saving=false;if(db.acct!==account||!db.signedIn)return render();
+  if(pf.fail){pf.error=pf.fail=='offline'?'No internet connection. Your profile was not saved.':'Your session has expired. Sign in again. Your profile was not saved.';pf.fail=''}
+  else{Object.assign(account,next);store();pf.name=next.name;pf.ok='Profile saved.';if(first)pf.loaded=false;snack('Profile saved')}render()},500)}
+function profileCard(){const p=me();if(!p)return card('Profile','<p>Sign in to add your name.</p>');
+ return card('Profile',`<div class="who2"><button class="avatarbtn" data-a="phopen" aria-label="Change profile photo">${avatar(64)}</button>${svg(GENDERS[p.gender][1])}<b class="note">${esc(p.name)}</b></div>`+line('Email',`<span class="note">${esc(p.email)}</span>`)+line('Gender',GENDERS[p.gender][0])+btn('Edit photo','phopen','w')+btn('Edit profile','pfedit','w'))}
+const editProfileScreen=()=>me()?card('Edit profile',profileForm('Save profile')+`<p><small>Email: <span class="note">${esc(db.acct.email)}</span> (cannot be changed here)</small></p>`)+pfFail():card('Edit profile','<p>Sign in to edit a profile.</p>');
+function profileClick(k){if(k=='pfsave')saveProfile();else if(k=='pfedit'){loadProfile();trail.push({...view});go({name:'Edit profile'})}else return false;return true}
+document.addEventListener('input',e=>{const el=e.target,k=el.dataset?.pf;if(!k)return;pf[k]=el.value;pf.ok=pf.error='';
+ if(k=='gender')pf.touched=true;$('nameErr').textContent=pf.touched?nameError(pf.name):'';$('genderErr').textContent=pf.gender?'':'Choose Male or Female.';
+ const b=document.querySelector('[data-a=pfsave]');b.disabled=!!nameError(pf.name)||!pf.gender});
+document.addEventListener('change',e=>{if(e.target.dataset?.pffail!==undefined)pf.fail=e.target.value});
+document.addEventListener('focusout',e=>{const d=e.target.dataset||{};if(d.au=='name'){af.nameTouched=true;refreshSignup()}else if(d.pf=='name'){pf.touched=true;const n=$('nameErr');if(n)n.textContent=nameError(pf.name)}});
+// ---- Profile photo: a mock. The picture is processed and kept in this browser only.
+const PHOTO_PRIVATE='Your photo is private and visible only to you.';
+const OUT=512, MAXFILE=15*1048576, MAXPIXELS=50e6, TARGET=200*1024, HARDLIMIT=1048576;
+const ph={owner:null,busy:'',crop:null,pending:null,error:'',retry:null,fail:'',timer:null,job:0,camera:false};
+const storagePath=uid=>{if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(uid))throw Error('Invalid user id');return uid.toLowerCase()+'/avatar.jpg'};
+const hasPhoto=a=>typeof a?.photo=='string'&&a.photo.startsWith('data:image/jpeg;base64,');
+function avatar(size){const p=me();if(!p)return '';const style=`style="width:${size}px;height:${size}px;font-size:${Math.round(size*.38)}px"`;
+ return hasPhoto(p)?`<img class="avatar photo" ${style} src="${esc(p.photo)}" alt="Your profile photo" data-initials="${esc(initials(p.name))}">`:`<span class="avatar" ${style} role="img" aria-label="Your initials">${esc(initials(p.name))}</span>`}
+// A picture that fails to load falls back to the initials.
+document.addEventListener('error',e=>{const el=e.target;if(!el.classList?.contains('photo'))return;const s=document.createElement('span');s.className='avatar';s.style.cssText=el.style.cssText;s.textContent=el.dataset.initials;el.replaceWith(s)},true);
+// Reads the real type and size from the file's bytes, before decoding it.
+function imageInfo(b){if(b.length>24&&[137,80,78,71,13,10,26,10].every((v,i)=>b[i]==v)){const d=new DataView(b.buffer,b.byteOffset);return{type:'png',w:d.getUint32(16),h:d.getUint32(20)}}
+ if(b.length>4&&b[0]==255&&b[1]==216){let i=2;while(i+9<b.length){if(b[i]!=255)return null;const m=b[i+1];if(m==255){i++;continue}
+   if(m>=192&&m<=207&&![196,200,204].includes(m))return{type:'jpeg',h:b[i+5]*256+b[i+6],w:b[i+7]*256+b[i+8]};
+   if(m==1||m>=208&&m<=215){i+=2;continue}i+=2+b[i+2]*256+b[i+3]}}return null}
+const imageProblem=(size,info)=>size>MAXFILE?'That file is too large. Choose a photo under 15 MB.':!info||!info.w||!info.h?'That file is not a usable JPEG or PNG photo.':info.w*info.h>MAXPIXELS?'That picture has too many pixels to open safely. Choose a smaller one.':'';
+// Zoom and centre are limited so the picture always covers the circle.
+function clampCrop(w,h,zoom,cx,cy){const z=Math.min(Math.max(zoom||1,1),Math.max(1,Math.min(5,Math.min(w,h)/64))),side=Math.min(w,h)/z,half=side/2,within=(v,max)=>Math.min(Math.max(v,half),max-half);
+ const x=within(cx,w),y=within(cy,h);return{z,cx:x,cy:y,side,sx:x-half,sy:y-half}}
+const dataBytes=u=>Math.floor((u.length-u.indexOf(',')-1)*3/4)-(u.endsWith('==')?2:u.endsWith('=')?1:0);
+// Re-encoding through a canvas keeps only pixels, so EXIF data and location are dropped.
+async function encodeCrop(bitmap,c){const canvas=document.createElement('canvas');canvas.width=canvas.height=OUT;const g=canvas.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,OUT,OUT);g.imageSmoothingQuality='high';g.drawImage(bitmap,c.sx,c.sy,c.side,c.side,0,0,OUT,OUT);
+ let url;for(const q of[.85,.75,.65,.5,.35]){url=await new Promise((done,no)=>canvas.toBlob(blob=>{if(!blob)return no(Error());const r=new FileReader;r.onload=()=>done(r.result);r.onerror=no;r.readAsDataURL(blob)},'image/jpeg',q));if(dataBytes(url)<=TARGET)break}
+ if(dataBytes(url)>HARDLIMIT)throw Error('too large');return url}
+function resetPhoto(){clearTimeout(ph.timer);ph.job++;ph.crop?.bitmap.close();Object.assign(ph,{owner:db.acct,busy:'',crop:null,pending:null,error:'',retry:null})}
+async function openFile(file){if(!file||ph.busy)return;const account=db.acct,job=++ph.job;ph.error='';ph.retry=null;ph.busy='reading';render();
+ const stale=()=>job!=ph.job||db.acct!==account;
+ try{if(file.size>MAXFILE)throw Error(imageProblem(file.size,null));const info=imageInfo(new Uint8Array(await file.arrayBuffer())),problem=imageProblem(file.size,info);if(problem)throw Error(problem);
+  let bitmap;try{bitmap=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){throw Error('That photo appears to be damaged. Choose another one.')}
+  if(stale())return bitmap.close();ph.busy='';ph.crop={bitmap,...clampCrop(bitmap.width,bitmap.height,1,bitmap.width/2,bitmap.height/2)};render();scrollTo(0,0)}
+ catch(e){if(stale())return;ph.busy='';ph.error=e.message||'That photo could not be opened.';render()}}
+// ---- Crop screen
+const pointers=new Map;
+function cropScreen(){return '<p>Drag to position. Pinch or use the slider to zoom.</p><div class="cropbox"><canvas id="crop" width="'+OUT+'" height="'+OUT+'" tabindex="0" aria-label="Crop area. Use arrow keys to move the photo."></canvas><i aria-hidden="true"></i></div>'
+ +`<label>Zoom<input type="range" id="zoom" min="1" max="5" step="0.01" value="${ph.crop.z}"></label><div class="row">${btn('Cancel','phcropcancel')}${btn('Done','phcropdone','p')}</div>`}
+function drawCrop(){const el=$('crop'),c=ph.crop;if(!el||!c)return;const g=el.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,OUT,OUT);g.drawImage(c.bitmap,c.sx,c.sy,c.side,c.side,0,0,OUT,OUT);$('zoom').value=c.z}
+function moveCrop(zoom,dx=0,dy=0){const c=ph.crop;if(!c)return;const scale=c.side/($('crop').clientWidth||OUT);Object.assign(c,clampCrop(c.bitmap.width,c.bitmap.height,zoom,c.cx-dx*scale,c.cy-dy*scale));drawCrop()}
+const spread=()=>{const[a,b]=[...pointers.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+document.addEventListener('pointerdown',e=>{if(e.target.id!='crop')return;e.target.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY})});
+document.addEventListener('pointermove',e=>{const p=pointers.get(e.pointerId);if(!p||!ph.crop)return;const before=pointers.size==2?spread():0,dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+ if(before)moveCrop(ph.crop.z*spread()/before);else if(pointers.size==1)moveCrop(ph.crop.z,dx,dy)});
+for(const t of['pointerup','pointercancel'])document.addEventListener(t,e=>pointers.delete(e.pointerId));
+document.addEventListener('wheel',e=>{if(e.target.id!='crop'||!ph.crop)return;e.preventDefault();moveCrop(ph.crop.z*(e.deltaY<0?1.08:1/1.08))},{passive:false});
+document.addEventListener('keydown',e=>{if(e.target.id!='crop')return;const m={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[e.key];if(m){e.preventDefault();moveCrop(ph.crop.z,...m)}});
+document.addEventListener('input',e=>{if(e.target.id=='zoom')moveCrop(+e.target.value)});
+// ---- Saving and removing
+const photoStep=()=>!!(db.signedIn&&db.acct?.photoStep&&!(db.pin&&locked));
+function endStep(){if(db.acct){delete db.acct.photoStep;store()}}
+// Stands in for the upload or delete request.
+function sendPhoto(url){if(ph.busy||!me())return;const account=db.acct,job=++ph.job;ph.busy=url?'uploading':'removing';ph.error='';ph.retry=null;ph.pending=url;render();
+ ph.timer=setTimeout(()=>{if(job!=ph.job||db.acct!==account||!db.signedIn)return;ph.busy='';
+  if(ph.fail){ph.error=(ph.fail=='offline'?'No internet connection.':'The upload service did not respond.')+(url?' Your photo was not saved.':' Your photo was not removed.');ph.retry=()=>sendPhoto(url);ph.fail='';return render()}
+  if(url)account.photo=url;else delete account.photo;account.photoAt=url?Date.now():null;ph.pending=null;
+  const onboarding=!!account.photoStep;endStep();snack(url?'Photo saved':'Photo removed');if(onboarding)scrollTo(0,0);render()},900)}
+function photoPanel(onboarding){const busy=!!ph.busy,label={reading:'Opening photo…',uploading:'Uploading…',removing:'Removing…'}[ph.busy];
+ return `<p class="center">${PHOTO_PRIVATE}</p><div class="ring ${busy?'busy':''}">${avatar(160)}</div><p class="center" role="status">${label||''}</p>`
+ +(ph.error?`<div role="alert"><p class="err">${esc(ph.error)}</p>${ph.retry?btn('Retry','phretry','p w'):''}</div>`:'')
+ +btn('Choose photo','phchoose','p w',busy)+btn('Take photo','phtake','w',busy)+(busy&&ph.busy!='removing'?btn('Cancel','phcancel','w'):'')
+ +(onboarding?btn('Skip for now','phskip','w'):hasPhoto(db.acct)?btn('Remove photo','phremove','w danger',busy):'')
+ +'<input type="file" id="pick" accept="image/jpeg,image/png" hidden><input type="file" id="shoot" accept="image/jpeg,image/png" capture="user" hidden>'
+ +`<p><small>Preview note: the photo stays in this browser and is not uploaded. On a computer, Take photo may open a file chooser.</small></p><label class="demo">Preview test<select data-phfail>${[['','No problem'],['offline','Next save: no internet'],['upload','Next save: upload fails'],['denied','Camera permission denied']].map(([k,n])=>`<option value="${k}" ${ph.fail==k?'selected':''}>${n}</option>`).join('')}</select></label>`}
+function renderPhotoStep(){$('left').innerHTML=$('right').innerHTML='';menuOpen=false;if(ph.owner!==db.acct)resetPhoto();$('title').textContent=ph.crop?'Crop photo':'Add a profile photo';$('main').innerHTML=ph.crop?cropScreen():photoPanel(true);drawCrop()}
+function photoScreen(){if(!me())return card('Profile photo','<p>Sign in to add a photo.</p>');if(ph.owner!==db.acct)resetPhoto();return ph.crop?cropScreen():photoPanel(false)}
+function photoClick(k){
+ if(k=='phopen'){menuOpen=false;if(view.name=='Profile photo')return render(),true;trail.push({...view});go({name:'Profile photo'})}
+ else if(k=='phchoose'){if(!ph.busy)$('pick').click()}
+ else if(k=='phtake'){if(ph.busy)return true;
+  if(ph.fail=='denied'){ph.error='Camera access is off. You can choose a photo from your gallery instead.';ph.retry=null;ph.camera=false;render()}
+  else if(ph.camera)$('shoot').click();else ask('The camera is used only to take your profile photo.',()=>{ph.camera=true;$('shoot')?.click()},null,{yes:'Continue',no:'Not now'})}
+ else if(k=='phcropcancel'){ph.crop.bitmap.close();ph.crop=null;pointers.clear();render()}
+ else if(k=='phcropdone'){const c=ph.crop,account=db.acct,job=++ph.job;if(!c||c.working)return true;c.working=true;
+  encodeCrop(c.bitmap,c).then(url=>{if(job!=ph.job||db.acct!==account)return;c.bitmap.close();ph.crop=null;pointers.clear();sendPhoto(url)}).catch(()=>{if(job!=ph.job)return;c.bitmap.close();ph.crop=null;ph.error='That photo could not be prepared. Choose another one.';render()})}
+ else if(k=='phcancel'){resetPhoto();render();snack('Cancelled')}
+ else if(k=='phretry'){const f=ph.retry;ph.retry=null;f&&f()}
+ else if(k=='phskip'){resetPhoto();endStep();render()}
+ else if(k=='phremove'){if(!ph.busy)ask('Remove your profile photo?',()=>sendPhoto(null))}
+ else return false;return true}
+document.addEventListener('change',e=>{const el=e.target;if(el.id=='pick'||el.id=='shoot'){const f=el.files[0];el.value='';openFile(f)}else if(el.dataset?.phfail!==undefined){ph.fail=el.value;ph.error='';ph.retry=null}});
+render();
+</script></body></html>
